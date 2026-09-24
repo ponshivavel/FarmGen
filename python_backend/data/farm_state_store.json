@@ -1,0 +1,216 @@
+{
+  "active_farmer_id": "FARM001",
+  "farmers": {
+    "FARM001": {
+      "farmer_id": "FARM001",
+      "farmer_name": "Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-09-01T00:00:00Z",
+      "updated_at": "2026-09-14T07:18:45.857947+00:00"
+    },
+    "FARM002": {
+      "farmer_id": "FARM002",
+      "farmer_name": "Selvam",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-09-14T07:17:31.398199+00:00",
+      "updated_at": "2026-09-14T07:18:45.838301+00:00"
+    }
+  },
+  "active_farm_id": "farm-karur-01",
+  "farms": {
+    "farm-karur-01": {
+      "farm_id": "farm-karur-01",
+      "farmer_id": "FARM001",
+      "farm_name": "Green Valley Farm",
+      "location": "Karur, Tamil Nadu",
+      "district": "Karur",
+      "state": "Tamil Nadu",
+      "area_acres": 4.21,
+      "area_hectares": 1.7,
+      "boundary_polygon": [
+        [
+          10.95786,
+          78.08122
+        ],
+        [
+          10.95801,
+          78.08244
+        ],
+        [
+          10.95746,
+          78.08258
+        ],
+        [
+          10.95686,
+          78.08249
+        ],
+        [
+          10.95674,
+          78.08136
+        ]
+      ],
+      "coordinates": {
+        "lat": 10.95738,
+        "lng": 78.08198
+      },
+      "soil_type": "Red Loam",
+      "soil_test": {
+        "nitrogenStatus": "LOW",
+        "phosphorusStatus": "MEDIUM",
+        "potassiumStatus": "HIGH",
+        "ph": 6.8,
+        "ec": 0.45,
+        "organicCarbon": 0.52
+      },
+      "crop_status": "PLANTED",
+      "crop_name": "Tomato",
+      "variety": "Arka Rakshak (Hybrid)",
+      "sowing_date": "2026-07-15",
+      "expected_harvest_date": "2026-10-30",
+      "harvest_date": null,
+      "growth_stage": "Flowering & Fruit Setting",
+      "irrigation_method": "Drip Irrigation",
+      "pump_flow_rate_lph": 4500.0,
+      "is_demo": true
+    },
+    "farm-karur-02": {
+      "farm_id": "farm-karur-02",
+      "farmer_id": "FARM001",
+      "farm_name": "Cauvery River Farm",
+      "location": "Karur, Tamil Nadu",
+      "district": "Karur",
+      "state": "Tamil Nadu",
+      "area_acres": 3.5,
+      "area_hectares": 1.42,
+      "boundary_polygon": [
+        [
+          10.981,
+          78.092
+        ],
+        [
+          10.9825,
+          78.0945
+        ],
+        [
+          10.9805,
+          78.096
+        ],
+        [
+          10.979,
+          78.093
+        ]
+      ],
+      "coordinates": {
+        "lat": 10.9805,
+        "lng": 78.0938
+      },
+      "soil_type": "Alluvial Loam",
+      "soil_test": {
+        "nitrogenStatus": "MEDIUM",
+        "phosphorusStatus": "MEDIUM",
+        "potassiumStatus": "MEDIUM",
+        "ph": 7.2
+      },
+      "crop_status": "PLANTED",
+      "crop_name": "Sugarcane",
+      "variety": "CO 86032",
+      "sowing_date": "2026-03-10",
+      "expected_harvest_date": "2027-02-15",
+      "harvest_date": null,
+      "growth_stage": "Grand Growth",
+      "irrigation_method": "Drip Irrigation",
+      "pump_flow_rate_lph": 5000.0,
+      "is_demo": true
+    },
+    "farm-namakkal-03": {
+      "farm_id": "farm-namakkal-03",
+      "farm_name": "Drylands Plot",
+      "location": "Namakkal, Tamil Nadu",
+      "district": "Namakkal",
+      "state": "Tamil Nadu",
+      "area_acres": 2.0,
+      "area_hectares": 0.81,
+      "boundary_polygon": [
+        [
+          11.221,
+          78.165
+        ],
+        [
+          11.2225,
+          78.1675
+        ],
+        [
+          11.2205,
+          78.169
+        ],
+        [
+          11.219,
+          78.166
+        ]
+      ],
+      "coordinates": {
+        "lat": 11.2205,
+        "lng": 78.1668
+      },
+      "soil_type": "Red Sandy Loam",
+      "soil_test": null,
+      "crop_status": "NOT_PLANTED",
+      "crop_name": null,
+      "variety": null,
+      "sowing_date": null,
+      "expected_harvest_date": null,
+      "harvest_date": null,
+      "growth_stage": null,
+      "irrigation_method": "Drip",
+      "pump_flow_rate_lph": 3000.0,
+      "is_demo": true,
+      "farmer_id": "FARM001"
+    },
+    "farm-salem-04": {
+      "farm_id": "farm-salem-04",
+      "farm_name": "Salem Organic Plot",
+      "location": "Salem, Tamil Nadu",
+      "district": "Salem",
+      "state": "Tamil Nadu",
+      "area_acres": 1.8,
+      "area_hectares": 0.73,
+      "boundary_polygon": [
+        [
+          11.662,
+          78.144
+        ],
+        [
+          11.664,
+          78.1465
+        ],
+        [
+          11.6615,
+          78.148
+        ],
+        [
+          11.66,
+          78.145
+        ]
+      ],
+      "coordinates": {
+        "lat": 11.662,
+        "lng": 78.1458
+      },
+      "soil_type": "Clay Loam",
+      "soil_test": null,
+      "crop_status": "HARVESTED",
+      "crop_name": "Rice",
+      "variety": "Ponni",
+      "sowing_date": "2026-03-01",
+      "expected_harvest_date": "2026-07-10",
+      "harvest_date": "2026-07-08",
+      "growth_stage": null,
+      "irrigation_method": "Flood",
+      "pump_flow_rate_lph": 6000.0,
+      "is_demo": true,
+      "farmer_id": "FARM001"
+    }
+  }
+}

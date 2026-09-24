@@ -1,0 +1,6 @@
+{
+  "name": "FarmGen",
+  "description": "Smart farming decisions, powered by data and AI.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
