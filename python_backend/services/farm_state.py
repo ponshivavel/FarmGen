@@ -11,6 +11,19 @@ from python_backend.models.farm_state import (
     FarmerProfile,
     FarmerLoginRequest,
 )
+from python_backend.database.postgres import (
+    init_db,
+    is_postgres_available,
+    db_save_farmer,
+    db_get_farmer,
+    db_list_farmers,
+    db_save_farm,
+    db_get_farm,
+    db_list_farms,
+    db_delete_farm,
+    db_set_app_state,
+    db_get_app_state,
+)
 
 logger = logging.getLogger("farmgen.farm_state")
 
@@ -238,6 +251,18 @@ DATA_DIR = os.path.join(os.path.dirname(__file__), "..", "data")
 STORE_FILE_PATH = os.path.join(DATA_DIR, "farm_state_store.json")
 
 def _save_store_to_disk() -> None:
+    # 1. Primary PostgreSQL persistence
+    try:
+        for f in _FARMER_STORE.values():
+            db_save_farmer(f)
+        for f in _FARM_STORE.values():
+            db_save_farm(f)
+        db_set_app_state("active_farmer_id", _ACTIVE_FARMER_ID)
+        db_set_app_state("active_farm_id", _ACTIVE_FARM_ID)
+    except Exception as e:
+        logger.warning(f"Failed to sync to PostgreSQL: {e}")
+
+    # 2. Local JSON backup persistence
     try:
         os.makedirs(DATA_DIR, exist_ok=True)
         data = {
@@ -253,6 +278,37 @@ def _save_store_to_disk() -> None:
 
 def _load_store_from_disk() -> None:
     global _ACTIVE_FARM_ID, _ACTIVE_FARMER_ID
+
+    # 1. Initialize PostgreSQL if available
+    pg_ready = False
+    try:
+        pg_ready = init_db()
+    except Exception as e:
+        logger.warning(f"Database init check: {e}")
+
+    # 2. If PostgreSQL has existing records, load them directly (production source of truth)
+    if pg_ready:
+        try:
+            db_farmers = db_list_farmers()
+            db_farms = db_list_farms()
+            active_farmer = db_get_app_state("active_farmer_id")
+            active_farm = db_get_app_state("active_farm_id")
+
+            if db_farms:
+                for f in db_farmers:
+                    _FARMER_STORE[f["farmer_id"]] = f
+                for f in db_farms:
+                    _FARM_STORE[f["farm_id"]] = f
+                if active_farmer and active_farmer in _FARMER_STORE:
+                    _ACTIVE_FARMER_ID = active_farmer
+                if active_farm and active_farm in _FARM_STORE:
+                    _ACTIVE_FARM_ID = active_farm
+                logger.info(f"Loaded {len(_FARM_STORE)} farms and {len(_FARMER_STORE)} farmers from PostgreSQL.")
+                return
+        except Exception as e:
+            logger.warning(f"Failed to query from PostgreSQL: {e}")
+
+    # 3. Load from disk backup if PostgreSQL is empty or not yet seeded
     if os.path.exists(STORE_FILE_PATH):
         try:
             with open(STORE_FILE_PATH, "r", encoding="utf-8") as f:
@@ -276,12 +332,10 @@ def _load_store_from_disk() -> None:
                 for fid, fdict in loaded_farms.items():
                     if not isinstance(fdict, dict):
                         continue
-                    # Validate boundary and area; reject corrupt or continent-scale polygons
                     is_valid, err_msg, area_acres, bbox = validate_farm_boundary(fdict)
                     if not is_valid:
                         logger.warning(f"Skipping invalid farm {fid} from disk store: {err_msg}")
                         continue
-                    # Default farm's farmer_id to FARM001 if missing
                     if "farmer_id" not in fdict:
                         fdict["farmer_id"] = "FARM001"
                     _FARM_STORE[fid] = fdict
@@ -297,6 +351,19 @@ def _load_store_from_disk() -> None:
             logger.info(f"Loaded {len(_FARM_STORE)} valid farms from disk store (Active: {_ACTIVE_FARM_ID}, Farmer: {_ACTIVE_FARMER_ID})")
         except Exception as e:
             logger.warning(f"Failed to load farm store from disk: {e}")
+
+    # 4. If PostgreSQL is initialized, migrate/seed current data into PostgreSQL
+    if pg_ready:
+        try:
+            for f in _FARMER_STORE.values():
+                db_save_farmer(f)
+            for f in _FARM_STORE.values():
+                db_save_farm(f)
+            db_set_app_state("active_farmer_id", _ACTIVE_FARMER_ID)
+            db_set_app_state("active_farm_id", _ACTIVE_FARM_ID)
+            logger.info("Migrated initial farmer and farm data into PostgreSQL successfully.")
+        except Exception as e:
+            logger.warning(f"Failed to seed data into PostgreSQL: {e}")
 
 # Attempt loading from disk store on module import
 _load_store_from_disk()
@@ -324,20 +391,29 @@ def get_farmer_profile(farmer_id: Optional[str] = None) -> Dict[str, Any]:
     fid = farmer_id or _ACTIVE_FARMER_ID
     if fid in _FARMER_STORE:
         return dict(_FARMER_STORE[fid])
+    if _ACTIVE_FARMER_ID in _FARMER_STORE:
+        return dict(_FARMER_STORE[_ACTIVE_FARMER_ID])
     return dict(_FARMER_STORE.get("FARM001", DEFAULT_FARMER))
 
 
 def update_farmer_profile(payload: Dict[str, Any]) -> Dict[str, Any]:
     global _ACTIVE_FARMER_ID
+    old_fid = _ACTIVE_FARMER_ID
     fid = str(payload.get("farmer_id") or payload.get("farmerId") or _ACTIVE_FARMER_ID).strip()
     if not fid:
         fid = "FARM001"
 
     now_iso = datetime.now(timezone.utc).isoformat()
+    fname = str(payload.get("farmer_name") or payload.get("farmerName") or "").strip()
+    if not fname and fid in _FARMER_STORE:
+        fname = _FARMER_STORE[fid].get("farmer_name", "Murugan")
+    if not fname:
+        fname = "Murugan"
+
     if fid not in _FARMER_STORE:
         _FARMER_STORE[fid] = {
             "farmer_id": fid,
-            "farmer_name": str(payload.get("farmer_name") or payload.get("farmerName") or "Murugan").strip(),
+            "farmer_name": fname,
             "language": str(payload.get("language") or "en").strip(),
             "unit_preference": str(payload.get("unit_preference") or payload.get("unit") or "metric").strip(),
             "created_at": now_iso,
@@ -346,9 +422,7 @@ def update_farmer_profile(payload: Dict[str, Any]) -> Dict[str, Any]:
     else:
         profile = _FARMER_STORE[fid]
         if "farmer_name" in payload or "farmerName" in payload:
-            name_val = payload.get("farmer_name") or payload.get("farmerName")
-            if name_val is not None:
-                profile["farmer_name"] = str(name_val).strip()
+            profile["farmer_name"] = fname
         if "language" in payload:
             profile["language"] = str(payload["language"]).strip()
         if "unit_preference" in payload or "unit" in payload:
@@ -356,6 +430,16 @@ def update_farmer_profile(payload: Dict[str, Any]) -> Dict[str, Any]:
         profile["updated_at"] = now_iso
 
     _ACTIVE_FARMER_ID = fid
+
+    # Reassociate farms: active farm is always associated with the active farmer ID
+    if _ACTIVE_FARM_ID in _FARM_STORE:
+        _FARM_STORE[_ACTIVE_FARM_ID]["farmer_id"] = fid
+    # Also if the user changed farmer ID, update any farms previously tagged with old_fid to fid
+    if old_fid and old_fid != fid:
+        for f in _FARM_STORE.values():
+            if f.get("farmer_id") == old_fid:
+                f["farmer_id"] = fid
+
     _save_store_to_disk()
     return dict(_FARMER_STORE[fid])
 
@@ -422,6 +506,10 @@ def delete_farm(farm_id: str) -> bool:
     global _ACTIVE_FARM_ID
     if farm_id in _FARM_STORE:
         del _FARM_STORE[farm_id]
+        try:
+            db_delete_farm(farm_id)
+        except Exception as e:
+            logger.warning(f"Failed to delete farm from PostgreSQL: {e}")
         if _ACTIVE_FARM_ID == farm_id:
             remaining = list(_FARM_STORE.keys())
             _ACTIVE_FARM_ID = remaining[0] if remaining else "farm-karur-01"
@@ -553,12 +641,12 @@ def build_normalized_farm_state(raw: Dict[str, Any]) -> FarmState:
     - PLANTED -> requires crop and sowing date, calculates growth stage, recommendations enabled
     - HARVESTED -> preserves historical crop, disables active recommendations
     """
-    status_raw = str(raw.get("crop_status") or raw.get("cropStatus") or "NOT_PLANTED").strip().upper()
-    if status_raw not in (CropLifecycleStatus.NOT_PLANTED.value, CropLifecycleStatus.PLANTED.value, CropLifecycleStatus.HARVESTED.value):
-        status_raw = CropLifecycleStatus.NOT_PLANTED.value
+    crop_name = raw.get("crop_name") or raw.get("crop")
+    status_raw = str(raw.get("crop_status") or raw.get("cropStatus") or "").strip().upper()
+    if not status_raw or status_raw not in (CropLifecycleStatus.NOT_PLANTED.value, CropLifecycleStatus.PLANTED.value, CropLifecycleStatus.HARVESTED.value):
+        status_raw = CropLifecycleStatus.PLANTED.value if (crop_name and str(crop_name).strip()) else CropLifecycleStatus.NOT_PLANTED.value
 
     crop_status = CropLifecycleStatus(status_raw)
-    crop_name = raw.get("crop_name") or raw.get("crop")
     variety = raw.get("variety") or raw.get("cropVariety")
     sowing_date = raw.get("sowing_date") or raw.get("sowingDate")
     expected_harvest_date = raw.get("expected_harvest_date") or raw.get("expectedHarvestDate")
@@ -749,8 +837,11 @@ def get_farm_state(farm_id: Optional[str] = None) -> FarmState:
     """
     target_id = farm_id or get_active_farm_id()
     if target_id not in _FARM_STORE:
-        # Fallback to default farm or first available valid farm
-        if "farm-karur-01" in _FARM_STORE:
+        # Check if there is a farm matching active farmer
+        matched = [fid for fid, f in _FARM_STORE.items() if f.get("farmer_id") == _ACTIVE_FARMER_ID]
+        if matched:
+            target_id = matched[0]
+        elif "farm-karur-01" in _FARM_STORE:
             target_id = "farm-karur-01"
         elif len(_FARM_STORE) > 0:
             target_id = list(_FARM_STORE.keys())[0]
@@ -806,6 +897,7 @@ def update_farm_state(payload: Dict[str, Any]) -> FarmState:
     if farm_id not in _FARM_STORE:
         _FARM_STORE[farm_id] = {
             "farm_id": farm_id,
+            "farmer_id": payload.get("farmer_id") or payload.get("farmerId") or _ACTIVE_FARMER_ID or "FARM001",
             "farm_name": payload.get("farm_name") or payload.get("name") or "My Farm",
             "location": payload.get("location") or "Tamil Nadu",
             "district": payload.get("district") or "Karur",
@@ -818,6 +910,11 @@ def update_farm_state(payload: Dict[str, Any]) -> FarmState:
 
     # Update in-place
     target = _FARM_STORE[farm_id]
+    if payload.get("farmer_id") or payload.get("farmerId"):
+        target["farmer_id"] = str(payload.get("farmer_id") or payload.get("farmerId")).strip()
+    elif "farmer_id" not in target or not target["farmer_id"]:
+        target["farmer_id"] = _ACTIVE_FARMER_ID or "FARM001"
+
     if "area_acres" in payload or "areaAcres" in payload:
         target["_explicit_area"] = True
     if "boundary_polygon" in payload or "boundaryPolygon" in payload or "boundary" in payload or "boundary_geojson" in payload:

@@ -81,6 +81,10 @@ class WaterZoneProperties(BaseModel):
     analysis_date: Optional[str] = Field(default=None, description="ISO date of satellite acquisition or analysis")
     data_source: str = Field(default="Sentinel-2 / Google Earth Engine", description="Satellite / analysis origin")
     source_status: SourceStatus = Field(default=SourceStatus.UNAVAILABLE, description="Real, demo, or unavailable tag")
+    sourceStatus: Optional[str] = Field(default=None, description="CamelCase alias for source_status")
+    dataSource: Optional[str] = Field(default=None, description="CamelCase alias for data_source")
+    isDemo: Optional[bool] = Field(default=None, description="Boolean flag indicating demo mode")
+    is_demo: Optional[bool] = Field(default=None, description="Snake_case boolean flag indicating demo mode")
     ndvi_previous: Optional[float] = Field(default=None, description="Prior cycle NDVI if temporal history exists")
     ndwi_previous: Optional[float] = Field(default=None, description="Prior cycle NDWI if temporal history exists")
     ndvi_change: Optional[float] = Field(default=None, description="Temporal delta: current_ndvi - previous_ndvi")
@@ -115,10 +119,14 @@ class WaterZoneResponse(BaseModel):
     crop_name: Optional[str] = None
     variety: Optional[str] = None
     growth_stage: Optional[str] = None
-    zone_size_meters: int = 20
+    zone_size_meters: int = 10
     analysis_date: Optional[str] = None
     data_source: str = "Sentinel-2 / Google Earth Engine"
     source_status: str = SourceStatus.UNAVAILABLE.value
+    sourceStatus: Optional[str] = None
+    dataSource: Optional[str] = None
+    isDemo: Optional[bool] = None
+    is_demo: Optional[bool] = None
     message: Optional[str] = None
     summary: Optional[WaterZoneSummary] = None
     evidence: Optional[Dict[str, Any]] = None
@@ -132,5 +140,5 @@ class WaterZoneHealthResponse(BaseModel):
     service: str = "FarmGen Water-Zone Mapping Service"
     earth_engine_connected: bool
     dataset: str = "COPERNICUS/S2_SR_HARMONIZED"
-    default_zone_size_meters: int = 20
+    default_zone_size_meters: int = 10
     timestamp: str

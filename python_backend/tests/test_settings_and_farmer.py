@@ -150,5 +150,76 @@ class TestSettingsAndFarmerIntegration(unittest.TestCase):
         self.assertEqual(res["variety"], "Arka Rakshak (Hybrid)")
         self.assertEqual(res["area_acres"], 4.21)
 
+    def test_09_complete_farmer_and_farm_persistence_workflow(self):
+        from python_backend.services.farm_state import _load_store_from_disk
+        from python_backend.services.water_zone import get_water_zones
+        from python_backend.services.satellite import analyze_sentinel2_field
+
+        # STEP 1 & 2: Enter and save Farmer Name: Farmer Murugan, Farmer ID: FMR001
+        saved_farmer = update_farmer_profile({
+            "farmer_id": "FMR001",
+            "farmer_name": "Farmer Murugan",
+            "language": "en",
+            "unit_preference": "metric",
+        })
+        self.assertEqual(saved_farmer["farmer_id"], "FMR001")
+        self.assertEqual(saved_farmer["farmer_name"], "Farmer Murugan")
+
+        # STEP 3, 4 & 5: Save Farm Name: Green Valley Farm, Crop: Tomato, Boundary polygon
+        test_polygon = [
+            [10.95786, 78.08122],
+            [10.95801, 78.08244],
+            [10.95746, 78.08258],
+            [10.95686, 78.08249],
+            [10.95674, 78.08136],
+        ]
+        saved_farm = update_farm_state({
+            "farm_name": "Green Valley Farm",
+            "crop_name": "Tomato",
+            "farmer_id": "FMR001",
+            "boundary_polygon": test_polygon,
+            "irrigation_method": "Drip Irrigation",
+        })
+        self.assertEqual(saved_farm.farm_name, "Green Valley Farm")
+        self.assertEqual(saved_farm.crop_name, "Tomato")
+        self.assertEqual(saved_farm.farmer_id, "FMR001")
+        self.assertGreater(saved_farm.area_acres, 3.0)
+
+        # STEP 6: Simulate Reloading the Application from Disk
+        _load_store_from_disk()
+        reloaded_farmer = get_farmer_profile()
+        self.assertEqual(reloaded_farmer["farmer_id"], "FMR001")
+        self.assertEqual(reloaded_farmer["farmer_name"], "Farmer Murugan")
+
+        reloaded_farm = get_farm_state()
+        self.assertEqual(reloaded_farm.farm_name, "Green Valley Farm")
+        self.assertEqual(reloaded_farm.crop_name, "Tomato")
+        self.assertEqual(reloaded_farm.farmer_id, "FMR001")
+        self.assertEqual(len(reloaded_farm.boundary_polygon), len(test_polygon))
+        self.assertEqual(reloaded_farm.area_acres, saved_farm.area_acres)
+
+        # STEP 7: Dashboard unified context verification
+        ctx = get_unified_farm_context()
+        self.assertEqual(ctx["farmer"]["farmer_name"], "Farmer Murugan")
+        self.assertEqual(ctx["farmer"]["farmer_id"], "FMR001")
+        self.assertEqual(ctx["farm"]["farm_name"], "Green Valley Farm")
+        self.assertEqual(ctx["farm"]["crop_name"], "Tomato")
+        self.assertEqual(ctx["crop"]["name"], "Tomato")
+
+        # STEP 8 & 9: Water Zones generated within saved farm boundary
+        wz = get_water_zones(farm_id=reloaded_farm.farm_id)
+        self.assertGreater(len(wz.features), 0)
+        first_prop = wz.features[0].properties
+        self.assertIn(first_prop.irrigation_priority.value, ["HIGH", "MEDIUM", "MONITOR", "LOW"])
+        # Scientific claim integrity: NDWI is canopy moisture indicator, not soil moisture percentage
+        self.assertIn("canopy water-status indicator", first_prop.soil_moisture_claim.lower())
+
+        # STEP 10: Satellite / Crop Health Sentinel-2 NDVI & NDWI pipeline working
+        sat = analyze_sentinel2_field(coordinates=reloaded_farm.boundary_geojson["coordinates"], demo=True)
+        self.assertIn("ndvi", sat)
+        self.assertIn("ndwi", sat)
+        self.assertIn("mean", sat["ndvi"])
+        self.assertIn("mean", sat["ndwi"])
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Bell, Settings, Menu, X, CheckCircle, Info, Globe } from 'lucide-react';
+import { Bell, Settings, Menu, X, CheckCircle, Info, Globe, LogOut } from 'lucide-react';
 import { APP_CONFIG } from '../../config/constants';
 import { FarmGenLogo } from './FarmGenLogo';
 import { useLanguage } from '../../context/LanguageContext';
@@ -13,6 +13,7 @@ interface HeaderProps {
   farmLocation?: string;
   farmerName?: string;
   farmerId?: string;
+  onLogout?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -24,6 +25,7 @@ export const Header: React.FC<HeaderProps> = ({
   farmLocation = 'Karur, Tamil Nadu',
   farmerName = 'Murugan',
   farmerId = 'FARM001',
+  onLogout,
 }) => {
   const { language, setLanguage, t } = useLanguage();
   const [showNotifications, setShowNotifications] = useState(false);
@@ -95,9 +97,6 @@ export const Header: React.FC<HeaderProps> = ({
                   ? 'FarmGen'
                   : currentRouteTitle}
               </h1>
-              <p className="text-[11px] text-slate-500 font-medium hidden sm:block">
-                {farmName} • {farmLocation.split(',')[0]}
-              </p>
             </div>
           </div>
         </div>
@@ -220,6 +219,19 @@ export const Header: React.FC<HeaderProps> = ({
               </div>
             </div>
           </button>
+
+          {onLogout && (
+            <button
+              id="header-logout-btn"
+              type="button"
+              onClick={onLogout}
+              className="p-2 rounded-xl text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition focus:outline-hidden"
+              aria-label="Log Out"
+              title="Log Out"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          )}
         </div>
       </div>
     </header>

@@ -34,7 +34,7 @@ export const FarmWaterZoneCard: React.FC<FarmWaterZoneCardProps> = ({
   const [selectedZone, setSelectedZone] = useState<WaterZoneFeature | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const [zoneSize, setZoneSize] = useState<number>(20);
+  const [zoneSize, setZoneSize] = useState<number>(10);
   const [useDemo, setUseDemo] = useState<boolean>(false);
 
   // Fetch water zones dynamically when farmId or zoneSize or useDemo changes

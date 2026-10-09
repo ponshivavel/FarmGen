@@ -6,6 +6,8 @@ export interface GeoJSONPolygon {
 export interface FarmRecord {
   id: string;
   name: string;
+  farmerId?: string;
+  farmer_id?: string;
   locationName?: string;
   location?: string;
   district: string;
@@ -33,7 +35,10 @@ export interface FarmRecord {
 export interface FarmProfile {
   id: string;
   name: string;
+  farmerId?: string;
+  farmer_id?: string;
   location: string;
+  locationName?: string;
   district: string;
   state: string;
   crop: string;
@@ -197,12 +202,14 @@ export type NavRoute =
   | '/market'
   | '/ai-advisor'
   | '/analytics'
-  | '/settings';
+  | '/settings'
+  | '/admin';
 
 export type CropLifecycleStatus = 'NOT_PLANTED' | 'PLANTED' | 'HARVESTED';
 
 export interface CentralFarmState {
   farm_id: string;
+  farmer_id?: string;
   farm_name: string;
   location: string;
   district?: string;
@@ -235,6 +242,7 @@ export interface UnifiedFarmContext {
   status: string;
   generatedAt: string;
   farm: CentralFarmState;
+  farmer?: FarmerProfile;
   crop?: any;
   crop_status: CropLifecycleStatus;
   weather: any;
@@ -286,5 +294,33 @@ export interface SystemStatus {
   weather: SystemDataSourceStatus;
   market: SystemDataSourceStatus;
   aiAdvisor: SystemDataSourceStatus;
+}
+
+export interface AdminDashboardData {
+  total_farmers: number;
+  total_farms: number;
+  planted_farms: number;
+  harvested_farms: number;
+  total_area_acres: number;
+  recent_farms: Array<{
+    farm_id: string;
+    farm_name: string;
+    farmer_id: string;
+    crop_name: string | null;
+    crop_status: string;
+    area_acres: number;
+    location: string;
+  }>;
+  services: {
+    earth_engine: string;
+    weather: string;
+    market: string;
+    ai_advisor: string;
+    database: string;
+  };
+  sourceStatus: string;
+  isDemo: boolean;
+  currentUser: string;
+  timestamp: string;
 }
 

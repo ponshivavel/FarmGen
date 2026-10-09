@@ -197,7 +197,7 @@ export const ModernWeatherSection: React.FC<ModernWeatherSectionProps> = ({
 
             return (
               <div
-                key={f.date || idx}
+                key={`${f.isoDate || f.date || 'forecast'}-${idx}`}
                 className={`p-3 rounded-2xl border text-center flex flex-col items-center justify-between transition hover:border-emerald-300 ${
                   isToday
                     ? 'bg-emerald-50/40 border-emerald-200'

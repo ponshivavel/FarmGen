@@ -38,6 +38,7 @@ from python_backend.services.farm_state import (
     can_use_crop_health,
     can_use_market,
     save_farm_state,
+    get_farmer_profile,
 )
 from python_backend.services.irrigation import calculate_smart_irrigation_plan
 from python_backend.services.fertilizer import calculate_fertilizer_recommendation
@@ -528,6 +529,7 @@ def get_unified_farm_context(
         "status": "success",
         "generatedAt": datetime.now(timezone.utc).isoformat(),
         "farm": farm_dict,
+        "farmer": get_farmer_profile(farm_state.farmer_id),
         "crop": crop_dict,
         "crop_status": crop_status,
         "weather": weather_data,

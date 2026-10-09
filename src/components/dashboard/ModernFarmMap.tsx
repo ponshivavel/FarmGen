@@ -101,7 +101,8 @@ export const ModernFarmMap: React.FC<ModernFarmMapProps> = ({
     setIsLoadingZones(true);
     setZoneError(null);
     try {
-      const res = await fetchWaterZones(farmId, { zoneSize: 20 });
+      // Uses single central backend configuration WATER_ZONE_CELL_SIZE_METERS (10m)
+      const res = await fetchWaterZones(farmId);
       setWaterData(res);
       // If we don't have a selected zone yet, pick the highest priority zone
       if (res.features && res.features.length > 0) {
@@ -117,6 +118,19 @@ export const ModernFarmMap: React.FC<ModernFarmMapProps> = ({
       setIsLoadingZones(false);
     }
   }, [farmId]);
+
+  // Derived real summary counts directly from generated cells
+  const priorityCounts = React.useMemo(() => {
+    if (waterData?.summary?.priority_counts) {
+      return waterData.summary.priority_counts;
+    }
+    const counts: Record<string, number> = { HIGH: 0, MEDIUM: 0, MONITOR: 0, LOW: 0 };
+    waterData?.features?.forEach((f) => {
+      const p = f.properties.irrigation_priority;
+      if (counts[p] !== undefined) counts[p]++;
+    });
+    return counts;
+  }, [waterData]);
 
   useEffect(() => {
     loadZones();
@@ -251,22 +265,57 @@ export const ModernFarmMap: React.FC<ModernFarmMapProps> = ({
 
         return {
           fillColor: col.fill,
-          fillOpacity: isSelected ? 0.75 : 0.45,
-          color: isSelected ? '#FFFFFF' : col.stroke,
-          weight: isSelected ? 3 : 1.5,
+          fillOpacity: isSelected ? 0.78 : 0.42,
+          color: isSelected ? '#FFFFFF' : 'rgba(255,255,255,0.45)',
+          weight: isSelected ? 2.5 : 0.75,
           dashArray: undefined,
         };
       },
       onEachFeature: (feature: any, fLayer: L.Layer) => {
+        const props = feature?.properties || {};
+        const zid = props.zone_id || feature.id || 'Zone';
+        const prio = props.irrigation_priority || 'LOW';
+        const waterStatus = props.water_status || '';
+
+        // Clean lightweight hover tooltip so labels appear only on hover
+        (fLayer as any).bindTooltip(
+          `<strong>${zid}</strong>: <span style="text-transform: capitalize;">${prio.toLowerCase()}</span> Priority${waterStatus ? ` (${waterStatus})` : ''}`,
+          {
+            sticky: true,
+            className: 'text-[11px] font-sans rounded-lg shadow-sm border border-slate-200 px-2 py-1 bg-white/95 text-slate-800',
+            opacity: 0.95,
+          }
+        );
+
         fLayer.on({
-          click: () => {
+          click: (e) => {
+            L.DomEvent.stopPropagation(e);
             setSelectedZone(feature as WaterZoneFeature);
+          },
+          mouseover: () => {
+            if ((fLayer as any).setStyle) {
+              (fLayer as any).setStyle({
+                fillOpacity: 0.7,
+                weight: 1.8,
+                color: '#FFFFFF',
+              });
+            }
+          },
+          mouseout: () => {
+            if (zonesLayerRef.current) {
+              zonesLayerRef.current.resetStyle(fLayer);
+            }
           },
         });
       },
     }).addTo(map);
 
     zonesLayerRef.current = layer;
+
+    // Ensure farm boundary stays clearly visible above the grid cells
+    if (boundaryLayerRef.current) {
+      boundaryLayerRef.current.bringToFront();
+    }
 
     // Fit bounds once when water data is loaded/updated
     if (waterData) {
@@ -426,27 +475,47 @@ export const ModernFarmMap: React.FC<ModernFarmMapProps> = ({
             <Info className="w-3.5 h-3.5" />
           </button>
         </div>
-        <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-slate-600">
-          <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
-            <span>{t('priorityHigh')}</span>
+        <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px] text-slate-600">
+          <div className="flex items-center justify-between gap-1.5">
+            <div className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
+              <span>{t('priorityHigh')}</span>
+            </div>
+            <span className="font-bold text-slate-800 text-[10px] tabular-nums">
+              {priorityCounts.HIGH || 0}
+            </span>
           </div>
-          <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-orange-500 shrink-0" />
-            <span>{t('priorityMedium')}</span>
+          <div className="flex items-center justify-between gap-1.5">
+            <div className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-orange-500 shrink-0" />
+              <span>{t('priorityMedium')}</span>
+            </div>
+            <span className="font-bold text-slate-800 text-[10px] tabular-nums">
+              {priorityCounts.MEDIUM || 0}
+            </span>
           </div>
-          <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0" />
-            <span>{t('priorityMonitor')}</span>
+          <div className="flex items-center justify-between gap-1.5">
+            <div className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0" />
+              <span>{t('priorityMonitor')}</span>
+            </div>
+            <span className="font-bold text-slate-800 text-[10px] tabular-nums">
+              {priorityCounts.MONITOR || 0}
+            </span>
           </div>
-          <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
-            <span>{t('priorityLow')}</span>
+          <div className="flex items-center justify-between gap-1.5">
+            <div className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
+              <span>{t('priorityLow')}</span>
+            </div>
+            <span className="font-bold text-slate-800 text-[10px] tabular-nums">
+              {priorityCounts.LOW || 0}
+            </span>
           </div>
         </div>
         <div className="mt-2 pt-1.5 border-t border-slate-100 text-[10px] text-slate-400 flex items-center justify-between">
-          <span>{waterData?.features ? `${waterData.features.length} zones analyzed` : 'Sentinel-2 Grid'}</span>
-          <span>10m resolution</span>
+          <span>{waterData?.features ? `${waterData.features.length} cells analyzed` : 'Sentinel-2 Grid'}</span>
+          <span>{waterData?.zone_size_meters || 10}m resolution</span>
         </div>
       </div>
 

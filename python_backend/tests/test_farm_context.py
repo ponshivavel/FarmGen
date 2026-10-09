@@ -11,6 +11,7 @@ from python_backend.services.farm_state import (
     list_all_farms,
     get_active_farm_id,
     set_active_farm_id,
+    reset_demo_farm,
     validate_crop_variety_consistency,
     can_use_irrigation,
     can_use_fertilizer,
@@ -27,6 +28,7 @@ class TestFarmContext(unittest.TestCase):
 
     def setUp(self):
         # Reset to known demo farm
+        reset_demo_farm()
         set_active_farm_id("farm-karur-01")
 
     def test_default_farm_context_planted(self):

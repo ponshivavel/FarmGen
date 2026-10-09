@@ -8,6 +8,7 @@ import {
   Bot,
   BarChart3,
   Settings,
+  Shield,
   X,
   ExternalLink,
 } from 'lucide-react';

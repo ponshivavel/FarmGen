@@ -48,8 +48,23 @@ from python_backend.services.farm_context import get_unified_farm_context, fetch
 from python_backend.services.water_zone import (
     get_water_zones,
     check_water_zones_health,
+    WATER_ZONE_CELL_SIZE_METERS,
 )
 from python_backend.utils.geo import extract_polygon_coordinates
+from python_backend.services.admin_service import (
+    verify_admin_credentials,
+    create_admin_session,
+    verify_admin_session,
+    invalidate_admin_session,
+    get_admin_dashboard_metrics,
+    get_admin_users_list,
+    get_admin_user_details,
+)
+from python_backend.services.auth_service import (
+    login_user,
+    verify_session_token,
+    logout_session_token,
+)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 logger = logging.getLogger("farmgen.api")
@@ -87,6 +102,78 @@ class FarmGenHTTPHandler(BaseHTTPRequestHandler):
                 "service": "FarmGen Python Backend",
             }
             self.wfile.write(json.dumps(response).encode("utf-8"))
+            return
+
+        # GET /api/admin/dashboard
+        if path == "/api/admin/dashboard":
+            auth_header = self.headers.get("Authorization") or query.get("token", [None])[0]
+            authorized, data = get_admin_dashboard_metrics(auth_header)
+            if not authorized:
+                self._set_headers(401)
+                self.wfile.write(json.dumps({"detail": "Admin authentication required", "error": "Unauthorized"}).encode("utf-8"))
+                return
+            self._set_headers(200)
+            self.wfile.write(json.dumps(data).encode("utf-8"))
+            return
+
+        # GET /api/admin/users
+        if path == "/api/admin/users":
+            auth_header = self.headers.get("Authorization") or query.get("token", [None])[0]
+            authorized, users = get_admin_users_list(auth_header)
+            if not authorized:
+                self._set_headers(401)
+                self.wfile.write(json.dumps({"detail": "Admin authentication required", "error": "Unauthorized"}).encode("utf-8"))
+                return
+            self._set_headers(200)
+            self.wfile.write(json.dumps(users or []).encode("utf-8"))
+            return
+
+        # GET /api/admin/users/<farmer_id> or GET /api/admin/user
+        if path.startswith("/api/admin/users/") or path == "/api/admin/user":
+            auth_header = self.headers.get("Authorization") or query.get("token", [None])[0]
+            farmer_id = query.get("farmer_id", [None])[0]
+            if not farmer_id and path.startswith("/api/admin/users/"):
+                farmer_id = path[len("/api/admin/users/"):].strip()
+            authorized, detail = get_admin_user_details(auth_header, farmer_id)
+            if not authorized:
+                self._set_headers(401)
+                self.wfile.write(json.dumps({"detail": "Admin authentication required", "error": "Unauthorized"}).encode("utf-8"))
+                return
+            if not detail:
+                self._set_headers(404)
+                self.wfile.write(json.dumps({"detail": f"Farmer not found: {farmer_id}"}).encode("utf-8"))
+                return
+            self._set_headers(200)
+            self.wfile.write(json.dumps(detail).encode("utf-8"))
+            return
+
+        # GET /api/admin/verify
+        if path == "/api/admin/verify":
+            auth_header = self.headers.get("Authorization") or query.get("token", [None])[0]
+            user = verify_admin_session(auth_header)
+            if not user:
+                self._set_headers(401)
+                self.wfile.write(json.dumps({"authenticated": False, "detail": "Invalid or expired session"}).encode("utf-8"))
+                return
+            self._set_headers(200)
+            self.wfile.write(json.dumps({"authenticated": True, "username": user, "role": "admin"}).encode("utf-8"))
+            return
+
+        # GET /api/auth/me or GET /api/auth/verify
+        if path in ("/api/auth/me", "/api/auth/verify"):
+            auth_header = self.headers.get("Authorization") or query.get("token", [None])[0]
+            sess = verify_session_token(auth_header)
+            if not sess:
+                self._set_headers(401)
+                self.wfile.write(json.dumps({"authenticated": False, "detail": "Invalid or expired session"}).encode("utf-8"))
+                return
+            self._set_headers(200)
+            self.wfile.write(json.dumps({
+                "authenticated": True,
+                "role": sess.get("role"),
+                "username": sess.get("user_id"),
+                "userId": sess.get("user_id"),
+            }).encode("utf-8"))
             return
 
         # GET /api/farmer/profile
@@ -261,9 +348,9 @@ class FarmGenHTTPHandler(BaseHTTPRequestHandler):
             farm_id = query.get("farm_id", [None])[0] or query.get("farmId", [None])[0]
             zone_size_raw = query.get("zone_size", [None])[0] or query.get("zoneSize", [None])[0]
             try:
-                zone_size = int(zone_size_raw) if zone_size_raw is not None else 20
+                zone_size = int(zone_size_raw) if zone_size_raw is not None else WATER_ZONE_CELL_SIZE_METERS
             except (ValueError, TypeError):
-                zone_size = 20
+                zone_size = WATER_ZONE_CELL_SIZE_METERS
 
             date_param = query.get("date", [None])[0]
             demo_param = query.get("demo", [None])[0]
@@ -434,17 +521,31 @@ class FarmGenHTTPHandler(BaseHTTPRequestHandler):
 
         # POST /api/farm/state
         if path == "/api/farm/state":
-            updated_state = update_farm_state(payload)
-            self._set_headers(200)
-            state_data = updated_state.model_dump() if hasattr(updated_state, "model_dump") else updated_state.dict()
-            self.wfile.write(json.dumps(state_data).encode("utf-8"))
+            try:
+                updated_state = update_farm_state(payload)
+                self._set_headers(200)
+                state_data = updated_state.model_dump() if hasattr(updated_state, "model_dump") else updated_state.dict()
+                self.wfile.write(json.dumps(state_data).encode("utf-8"))
+            except ValueError as ve:
+                self._set_headers(400)
+                self.wfile.write(json.dumps({"detail": str(ve), "error": str(ve)}).encode("utf-8"))
+            except Exception as e:
+                self._set_headers(500)
+                self.wfile.write(json.dumps({"detail": f"Failed to update farm state: {str(e)}"}).encode("utf-8"))
             return
 
         # POST /api/farmer/profile or POST /api/farmer/update
         if path in ("/api/farmer/profile", "/api/farmer/update"):
-            updated_profile = update_farmer_profile(payload)
-            self._set_headers(200)
-            self.wfile.write(json.dumps(updated_profile).encode("utf-8"))
+            try:
+                updated_profile = update_farmer_profile(payload)
+                self._set_headers(200)
+                self.wfile.write(json.dumps(updated_profile).encode("utf-8"))
+            except ValueError as ve:
+                self._set_headers(400)
+                self.wfile.write(json.dumps({"detail": str(ve), "error": str(ve)}).encode("utf-8"))
+            except Exception as e:
+                self._set_headers(500)
+                self.wfile.write(json.dumps({"detail": f"Failed to update farmer profile: {str(e)}"}).encode("utf-8"))
             return
 
         # POST /api/farmer/login
@@ -516,6 +617,58 @@ class FarmGenHTTPHandler(BaseHTTPRequestHandler):
             state_data = state.model_dump() if hasattr(state, "model_dump") else state.dict()
             self._set_headers(200)
             self.wfile.write(json.dumps(state_data).encode("utf-8"))
+            return
+
+        # POST /api/admin/login
+        if path == "/api/admin/login":
+            username = payload.get("username") or payload.get("user")
+            password = payload.get("password") or payload.get("pass")
+            if verify_admin_credentials(username, password):
+                token = create_admin_session(str(username).strip())
+                self._set_headers(200)
+                self.wfile.write(json.dumps({
+                    "success": True,
+                    "token": token,
+                    "username": username,
+                    "role": "admin",
+                    "message": "Admin login successful",
+                }).encode("utf-8"))
+            else:
+                self._set_headers(401)
+                self.wfile.write(json.dumps({
+                    "success": False,
+                    "detail": "Invalid admin username or password",
+                    "error": "Authentication failed",
+                }).encode("utf-8"))
+            return
+
+        # POST /api/admin/logout
+        if path == "/api/admin/logout":
+            auth_header = self.headers.get("Authorization") or payload.get("token")
+            invalidate_admin_session(auth_header)
+            self._set_headers(200)
+            self.wfile.write(json.dumps({"success": True, "message": "Admin logged out"}).encode("utf-8"))
+            return
+
+        # POST /api/auth/login
+        if path == "/api/auth/login":
+            username = payload.get("username") or payload.get("user") or payload.get("farmer_id")
+            password = payload.get("password") or payload.get("pass")
+            success, res_data = login_user(username, password)
+            if success:
+                self._set_headers(200)
+                self.wfile.write(json.dumps(res_data).encode("utf-8"))
+            else:
+                self._set_headers(401)
+                self.wfile.write(json.dumps(res_data).encode("utf-8"))
+            return
+
+        # POST /api/auth/logout
+        if path == "/api/auth/logout":
+            auth_header = self.headers.get("Authorization") or payload.get("token")
+            logout_session_token(auth_header)
+            self._set_headers(200)
+            self.wfile.write(json.dumps({"success": True, "message": "Logged out successfully"}).encode("utf-8"))
             return
 
         # Default 404
@@ -788,7 +941,7 @@ try:
     @app.get("/api/water-zones")
     async def fastapi_water_zones(
         farm_id: Optional[str] = None,
-        zone_size: int = 20,
+        zone_size: int = WATER_ZONE_CELL_SIZE_METERS,
         date: Optional[str] = None,
         demo: Optional[bool] = None,
         previous: Optional[bool] = True,

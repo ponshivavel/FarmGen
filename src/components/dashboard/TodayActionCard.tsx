@@ -27,7 +27,7 @@ export const TodayActionCard: React.FC<TodayActionCardProps> = ({ action, onNavi
                 Today's Farm Action
               </h3>
               <span className="text-[11px] text-emerald-300/80 font-medium">
-                {action.aiStatus === 'REAL_GEMINI' ? 'Synthesized via Gemini AI' : 'Agronomic rule-based advisory'} • Green Valley Farm
+                {action.aiStatus === 'REAL_GEMINI' ? 'Synthesized via Gemini AI' : 'Agronomic rule-based advisory'}
               </span>
             </div>
           </div>

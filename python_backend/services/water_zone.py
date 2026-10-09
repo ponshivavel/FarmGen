@@ -32,6 +32,12 @@ from python_backend.utils.geo import (
 
 logger = logging.getLogger("farmgen.water_zone")
 
+# ==============================================================================
+# Grid Resolution Configuration
+# Aligned with native Copernicus Sentinel-2 Level-2A 10m x 10m spatial resolution.
+# ==============================================================================
+WATER_ZONE_CELL_SIZE_METERS: int = 10
+
 SOIL_MOISTURE_DISCLAIMER = (
     "NDWI is a vegetation/canopy water-status indicator and is not volumetric soil moisture or a direct soil-moisture percentage."
 )
@@ -195,8 +201,8 @@ def compute_irrigation_priority(
 
 def generate_spatial_grid_zones(
     boundary_ring: List[List[float]],
-    zone_size_meters: int = 20,
-    max_zones: int = 40,
+    zone_size_meters: int = WATER_ZONE_CELL_SIZE_METERS,
+    max_zones: int = 600,
 ) -> List[Dict[str, Any]]:
     """
     Subdivides the farm boundary polygon into a spatial grid strictly clipped to the farm.
@@ -229,13 +235,13 @@ def generate_spatial_grid_zones(
     meters_per_lat_deg = 110574.0
     meters_per_lng_deg = 111320.0 * math.cos(math.radians(center_lat))
 
-    size_m = max(10, min(50, int(zone_size_meters)))
+    size_m = max(5, min(100, int(zone_size_meters)))
     dy = max(1e-6, size_m / meters_per_lat_deg)
     dx = max(1e-6, size_m / meters_per_lng_deg)
 
     # Determine grid count and step size based on actual physical farm dimensions
-    nx = max(1, min(20, int(math.ceil(span_x / dx))))
-    ny = max(1, min(20, int(math.ceil(span_y / dy))))
+    nx = max(1, min(60, int(math.ceil(span_x / dx))))
+    ny = max(1, min(60, int(math.ceil(span_y / dy))))
 
     if nx * ny > max_zones:
         factor = math.sqrt((nx * ny) / float(max_zones))
@@ -245,7 +251,7 @@ def generate_spatial_grid_zones(
     step_x = span_x / float(nx)
     step_y = span_y / float(ny)
 
-    min_area_thresh = max(10.0, 0.05 * (size_m ** 2))
+    min_area_thresh = max(5.0, 0.05 * (size_m ** 2))
 
     cells: List[Dict[str, Any]] = []
     zone_idx = 1
@@ -322,7 +328,7 @@ def generate_spatial_grid_zones(
 
 def get_water_zones(
     farm_id: Optional[str] = None,
-    zone_size: int = 20,
+    zone_size: int = WATER_ZONE_CELL_SIZE_METERS,
     date: Optional[str] = None,
     demo: Optional[bool] = None,
     previous_available: Optional[bool] = True,
@@ -384,12 +390,18 @@ def get_water_zones(
 
     boundary_ring = coords[0]
 
-    # Determine demo mode flag early for caching
-    is_demo_mode = demo if demo is not None else farm_state.is_demo
+    # Check Earth Engine connectivity
+    ee_ready, ee_error = initialize_earth_engine()
+
+    # Determine demo mode flag: prefer real data if Earth Engine is connected
+    if demo is not None:
+        is_demo_mode = demo
+    else:
+        is_demo_mode = False if ee_ready else farm_state.is_demo
 
     # Cache lookup
     coords_key = compute_polygon_cache_key(coords, 35.0, 60)
-    cache_key = f"{target_farm_id}_{zone_size}_{date}_{is_demo_mode}_{previous_available}_{coords_key}"
+    cache_key = f"{target_farm_id}_{zone_size}_{date}_{is_demo_mode}_{ee_ready}_{previous_available}_{coords_key}"
     current_time = datetime.now(timezone.utc).timestamp()
     if cache_key in _WATER_ZONE_CACHE:
         cached_time, cached_res = _WATER_ZONE_CACHE[cache_key]
@@ -397,7 +409,7 @@ def get_water_zones(
             return cached_res
 
     # Grid Partitioning
-    spatial_cells = generate_spatial_grid_zones(boundary_ring, zone_size_meters=zone_size)
+    spatial_cells = generate_spatial_grid_zones(boundary_ring, zone_size_meters=zone_size, max_zones=600)
     if not spatial_cells:
         return WaterZoneResponse(
             type="FeatureCollection",
@@ -414,14 +426,8 @@ def get_water_zones(
             message="Unable to partition farm boundary into valid spatial zones.",
         )
 
-    # Determine demo mode flag
-    is_demo_mode = demo if demo is not None else farm_state.is_demo
-
-    # Check Earth Engine connectivity
-    ee_ready, ee_error = initialize_earth_engine()
-
     # If demo is explicitly False and Earth Engine is unavailable, return UNAVAILABLE
-    if demo is False and not ee_ready:
+    if not is_demo_mode and not ee_ready:
         return WaterZoneResponse(
             type="FeatureCollection",
             features=[],
@@ -434,10 +440,14 @@ def get_water_zones(
             zone_size_meters=zone_size,
             data_source="Sentinel-2 / Google Earth Engine",
             source_status=SourceStatus.UNAVAILABLE.value,
+            sourceStatus=SourceStatus.UNAVAILABLE.value,
+            dataSource="Sentinel-2 / Google Earth Engine",
+            isDemo=False,
+            is_demo=False,
             message=f"Live satellite data unavailable: {ee_error or 'Credentials missing'}",
         )
 
-    # Fallback to simulation if demo is not explicitly False and Earth Engine is unavailable
+    # Fallback to simulation ONLY if demo is allowed (not explicitly False) and Earth Engine is unavailable
     if not is_demo_mode and not ee_ready:
         logger.info(f"Earth Engine unavailable ({ee_error}). Falling back to simulation mode for farm {farm_state.farm_id}")
         is_demo_mode = True
@@ -614,6 +624,10 @@ def get_water_zones(
                         analysis_date=selected_date_str,
                         data_source="Sentinel-2 / Google Earth Engine",
                         source_status=SourceStatus.REAL_DATA,
+                        sourceStatus=SourceStatus.REAL_DATA.value,
+                        dataSource="Sentinel-2 / Google Earth Engine (Live Level-2A)",
+                        isDemo=False,
+                        is_demo=False,
                         ndvi_previous=z_prev_ndvi,
                         ndwi_previous=z_prev_ndwi,
                         ndvi_change=z_ndvi_change,
@@ -637,6 +651,25 @@ def get_water_zones(
 
         except Exception as e:
             logger.error(f"Earth Engine zone processing failed: {e}", exc_info=True)
+            if demo is False:
+                return WaterZoneResponse(
+                    type="FeatureCollection",
+                    features=[],
+                    farm_id=farm_state.farm_id,
+                    farm_name=farm_state.farm_name,
+                    crop_status=farm_state.crop_status,
+                    crop_name=farm_state.crop_name,
+                    variety=farm_state.variety,
+                    growth_stage=farm_state.growth_stage,
+                    zone_size_meters=zone_size,
+                    data_source="Sentinel-2 / Google Earth Engine",
+                    source_status=SourceStatus.UNAVAILABLE.value,
+                    sourceStatus=SourceStatus.UNAVAILABLE.value,
+                    dataSource="Sentinel-2 / Google Earth Engine",
+                    isDemo=False,
+                    is_demo=False,
+                    message=f"Live satellite query error: {e}",
+                )
             logger.info("Falling back to simulation mode for water zone extraction")
             ee_success = False
 
@@ -674,12 +707,16 @@ def get_water_zones(
             tot_cols = max(1, cell.get("total_cols", 1))
             tot_rows = max(1, cell.get("total_rows", 1))
 
-            # Natural spatial gradient across field (e.g. slight moisture depletion towards edge/high ground)
-            gradient_factor = math.sin((col / float(tot_cols)) * math.pi) * 0.08 - (row / float(tot_rows)) * 0.09
-            micro_variance = ((idx * 7) % 11 - 5) * 0.01
+            norm_x = col / float(tot_cols)
+            norm_y = row / float(tot_rows)
+
+            # Continuous 2D agronomic spatial gradient across the field
+            # Simulates natural moisture gradient from irrigation line distribution and gentle slope
+            gradient_factor = math.sin(norm_x * math.pi) * 0.08 - (norm_y) * 0.09
+            micro_variance = ((idx * 7) % 11 - 5) * 0.008
 
             z_ndvi = round(max(0.10, min(0.88, base_ndvi + gradient_factor * 0.8 + micro_variance)), 3)
-            z_ndwi = round(max(-0.25, min(0.35, base_ndwi + gradient_factor + micro_variance * 0.8)), 3)
+            z_ndwi = round(max(-0.25, min(0.35, base_ndwi + gradient_factor + micro_variance)), 3)
 
             # Previous cycle values (simulating 5 days prior)
             if previous_available is False:
@@ -690,16 +727,28 @@ def get_water_zones(
                 has_prev_flag = False
             else:
                 has_prev_flag = True
-                if idx in (0, 3) and not is_not_planted and not is_harvested:
-                    # Deliberate dry stress hotspot for demonstration of high priority
-                    z_ndwi = round(min(z_ndwi, -0.03), 3)
-                    z_prev_ndwi = round(z_ndwi + 0.07, 3)
-                    z_prev_ndvi = round(z_ndvi + 0.03, 3)
-                elif idx == 1 and not is_not_planted and not is_harvested:
-                    # Moderate moisture hotspot
-                    z_ndwi = round(max(0.12, z_ndwi), 3)
-                    z_prev_ndwi = round(z_ndwi + 0.01, 3)
-                    z_prev_ndvi = round(z_ndvi, 3)
+                if not is_not_planted and not is_harvested:
+                    # Spatial sector variation: upper sector has water stress (lower NDWI, declining moisture)
+                    dist_to_stress = math.hypot(norm_x - 0.25, norm_y - 0.25)
+                    if dist_to_stress < 0.28:
+                        # Sector 1: High stress sector (e.g. faulty emitters or high ridge)
+                        z_ndwi = round(min(z_ndwi, -0.08) - (0.28 - dist_to_stress) * 0.18, 3)
+                        z_prev_ndwi = round(z_ndwi + 0.065, 3)
+                        z_prev_ndvi = round(z_ndvi + 0.03, 3)
+                    elif dist_to_stress < 0.52:
+                        # Sector 2: Moderate stress sector
+                        z_ndwi = round(min(z_ndwi, -0.055) - (0.52 - dist_to_stress) * 0.08, 3)
+                        z_prev_ndwi = round(z_ndwi + 0.035, 3)
+                        z_prev_ndvi = round(z_ndvi + 0.015, 3)
+                    elif norm_x > 0.65 and norm_y > 0.65:
+                        # Sector 3: Well-hydrated / optimal zone
+                        z_ndwi = round(max(0.12, z_ndwi + 0.05), 3)
+                        z_prev_ndwi = round(z_ndwi + 0.005, 3)
+                        z_prev_ndvi = round(z_ndvi, 3)
+                    else:
+                        # Sector 4: Transitional monitoring zone
+                        z_prev_ndwi = round(z_ndwi + 0.02, 3)
+                        z_prev_ndvi = round(z_ndvi + 0.01, 3)
                 else:
                     z_prev_ndwi = round(z_ndwi + 0.02, 3)
                     z_prev_ndvi = round(z_ndvi + 0.01, 3)
@@ -737,6 +786,10 @@ def get_water_zones(
                 analysis_date=analysis_date_str,
                 data_source="Sentinel-2 Simulation / FarmGen Agronomic Engine",
                 source_status=SourceStatus.DEMO_DATA,
+                sourceStatus=SourceStatus.DEMO_DATA.value,
+                dataSource="Sentinel-2 Simulation / FarmGen Agronomic Engine",
+                isDemo=True,
+                is_demo=True,
                 ndvi_previous=z_prev_ndvi,
                 ndwi_previous=z_prev_ndwi,
                 ndvi_change=z_ndvi_change,
@@ -810,6 +863,10 @@ def get_water_zones(
         analysis_date=analysis_date_str,
         data_source=data_source_label,
         source_status=source_status_val,
+        sourceStatus=source_status_val,
+        dataSource=data_source_label,
+        isDemo=(source_status_val == SourceStatus.DEMO_DATA.value),
+        is_demo=(source_status_val == SourceStatus.DEMO_DATA.value),
         summary=summary,
         evidence=evidence_dict,
         message=f"Generated {len(features)} spatial water-zones with {zone_size}m grid resolution.",
@@ -855,6 +912,6 @@ def check_water_zones_health() -> WaterZoneHealthResponse:
         service="FarmGen Water-Zone Mapping Service",
         earth_engine_connected=ee_health.get("connected", False),
         dataset=SENTINEL_DATASET,
-        default_zone_size_meters=20,
+        default_zone_size_meters=WATER_ZONE_CELL_SIZE_METERS,
         timestamp=datetime.now(timezone.utc).isoformat(),
     )

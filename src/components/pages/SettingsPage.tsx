@@ -19,6 +19,7 @@ import {
   RefreshCw,
   Plus,
   ArrowRight,
+  Shield,
   ShieldCheck,
   Check,
 } from 'lucide-react';
@@ -36,6 +37,7 @@ import {
   switchActiveFarm,
   resetToDemoFarm,
   deleteFarm,
+  centralStateToFarmRecord,
 } from '../../services/farmService';
 import {
   fetchFarmerProfile,
@@ -220,18 +222,40 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
   // 1. Save Farmer Profile
   const handleSaveProfile = async () => {
+    const cleanName = farmerNameInput.trim();
+    const cleanId = farmerIdInput.trim();
+
+    if (!cleanName) {
+      setSaveError('Farmer name cannot be empty.');
+      return;
+    }
+    if (!cleanId) {
+      setSaveError('Farmer ID cannot be empty.');
+      return;
+    }
+
     setIsSaving(true);
     setSaveError(null);
     try {
       const updated = await updateFarmerProfile({
-        farmer_id: farmer.farmer_id,
-        farmer_name: farmerNameInput.trim(),
+        farmer_id: cleanId,
+        farmer_name: cleanName,
         language,
         unit_preference: unitPreference,
       });
       setFarmer(updated);
+      setFarmerIdInput(updated.farmer_id);
+      setFarmerNameInput(updated.farmer_name);
       onFarmerUpdated?.(updated);
-      triggerFeedback('Farmer profile updated successfully.');
+
+      // Re-fetch central farm state to ensure farm's farmer_id is synced
+      const central = await fetchCentralFarmState();
+      if (central) {
+        setFarmState(central);
+        onFarmUpdated?.(centralStateToFarmRecord(central));
+      }
+
+      triggerFeedback('Saved successfully');
     } catch (err: any) {
       setSaveError(err.message || 'Failed to update farmer profile.');
     } finally {
@@ -262,6 +286,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         setFarmName(central.farm_name);
         setCropName(central.crop_name || '');
         setCropStatus(central.crop_status);
+        onFarmUpdated?.(centralStateToFarmRecord(central));
       }
 
       triggerFeedback(`Logged in as ${loggedIn.farmer_name} (${loggedIn.farmer_id})`);
@@ -274,22 +299,37 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
   // 2. Save Farm Details
   const handleSaveFarm = async () => {
+    const cleanFarmName = farmName.trim();
+    const cleanCropName = cropName.trim();
+
+    if (!cleanFarmName) {
+      setSaveError('Farm name cannot be empty.');
+      return;
+    }
+    if (!cleanCropName) {
+      setSaveError('Crop name cannot be empty.');
+      return;
+    }
+
     setIsSaving(true);
     setSaveError(null);
     try {
       const updated = await updateCentralFarmState({
         farm_id: farmState?.farm_id,
-        farm_name: farmName.trim(),
-        location: location.trim(),
-        district: district.trim(),
-        state: stateName.trim(),
-        area_acres: Number(areaAcres),
+        farm_name: cleanFarmName,
+        crop_name: cleanCropName,
+        crop_status: 'PLANTED',
+        location: location.trim() || 'Karur, Tamil Nadu',
+        district: district.trim() || 'Karur',
+        state: stateName.trim() || 'Tamil Nadu',
+        area_acres: Number(areaAcres) > 0 ? Number(areaAcres) : 4.21,
         soil_type: soilType,
         irrigation_method: irrigationMethod,
         pump_flow_rate_lph: Number(pumpFlowRate),
       });
       setFarmState(updated);
-      triggerFeedback('Farm details saved to central database.');
+      onFarmUpdated?.(centralStateToFarmRecord(updated));
+      triggerFeedback('Saved successfully');
     } catch (err: any) {
       setSaveError(err.message || 'Failed to save farm details.');
     } finally {
@@ -657,33 +697,45 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     Login / Create
                   </button>
                 </div>
+                <div className="pt-2 flex justify-end">
+                  <button
+                    type="button"
+                    id="switch-to-admin-btn"
+                    onClick={() => onNavigate('/admin')}
+                    className="text-[11px] text-slate-400 hover:text-emerald-700 font-medium inline-flex items-center gap-1.5 transition"
+                  >
+                    <Shield className="w-3 h-3 text-slate-400" />
+                    <span>System Admin Portal &rarr;</span>
+                  </button>
+                </div>
               </div>
             )}
 
             {/* Edit Farmer Form */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Farmer ID (Unique Identifier)
+                <label htmlFor="farmer-id-input" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  {t('farmerId')} <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
                   <input
                     type="text"
-                    id="farmer-id-display-input"
-                    value={farmer.farmer_id}
-                    disabled
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-500 text-sm font-mono cursor-not-allowed"
+                    id="farmer-id-input"
+                    value={farmerIdInput}
+                    onChange={(e) => setFarmerIdInput(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-slate-900 text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
+                    placeholder="e.g. FMR001"
                   />
-                  <ShieldCheck className="w-4 h-4 text-slate-400 absolute right-3.5 top-3" />
+                  <ShieldCheck className="w-4 h-4 text-emerald-600 absolute right-3.5 top-3" />
                 </div>
                 <p className="text-[11px] text-slate-400 mt-1">
-                  Unique identifier used across satellite, irrigation and fertilizer records.
+                  Unique identifier used across satellite, irrigation and farm records.
                 </p>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Farmer Display Name
+                <label htmlFor="farmer-name-input" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  {t('farmerName')} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -691,7 +743,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   value={farmerNameInput}
                   onChange={(e) => setFarmerNameInput(e.target.value)}
                   className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-slate-900 text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
-                  placeholder="e.g. Murugan"
+                  placeholder="e.g. Farmer Murugan"
                 />
                 <p className="text-[11px] text-slate-400 mt-1">
                   Shown in the top header and navigation cards.
@@ -772,8 +824,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Farm Name
+                <label htmlFor="farm-name-input" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  {t('farmName')} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -786,8 +838,25 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Farm Area (Acres)
+                <label htmlFor="farm-crop-input-settings" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  {t('cropName')} <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="farm-crop-input-settings"
+                  value={cropName}
+                  onChange={(e) => setCropName(e.target.value)}
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-slate-900 text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
+                  placeholder="e.g. Tomato"
+                />
+                <p className="text-[11px] text-slate-400 mt-1">
+                  Primary crop currently cultivated on this farm.
+                </p>
+              </div>
+
+              <div>
+                <label htmlFor="farm-area-input" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  {t('areaLabel')} (Acres)
                 </label>
                 <div className="relative">
                   <input
@@ -807,7 +876,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label htmlFor="farm-location-input" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                   Location (District, State)
                 </label>
                 <input
@@ -826,7 +895,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label htmlFor="farm-soil-select" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                   Soil Type
                 </label>
                 <select
@@ -844,8 +913,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Primary Irrigation Method
+                <label htmlFor="farm-irrigation-method-select" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  {t('irrigationMethodLabel')}
                 </label>
                 <select
                   id="farm-irrigation-method-select"
@@ -862,7 +931,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label htmlFor="farm-pump-flow-input" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                   Pump Flow Rate (Liters / Hour)
                 </label>
                 <div className="relative">
@@ -881,6 +950,34 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   </span>
                 </div>
               </div>
+            </div>
+
+            {/* Farm Boundary Summary Card */}
+            <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg shrink-0">
+                  🗺️
+                </div>
+                <div>
+                  <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                    {t('farmBoundary')}
+                  </h4>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    {farmState?.boundary_polygon && farmState.boundary_polygon.length >= 3
+                      ? `Saved boundary with ${farmState.boundary_polygon.length} corner vertices (~${farmState.area_acres || areaAcres} acres)`
+                      : 'No boundary polygon drawn yet.'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                id="edit-boundary-from-settings-btn"
+                onClick={() => onNavigate('/my-farm')}
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-white text-emerald-700 hover:bg-emerald-50 border border-emerald-300 rounded-xl text-xs font-bold transition shadow-2xs shrink-0"
+              >
+                <span>Edit Boundary on Map</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
             </div>
 
             <div className="pt-3 border-t border-slate-100 flex items-center justify-between">

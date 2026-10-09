@@ -706,15 +706,23 @@ def fetch_government_market_prices(
             _KEY_AUTH_CACHE["authorized"] = False
             _KEY_AUTH_CACHE["last_checked"] = time.time()
             _KEY_AUTH_CACHE["error_message"] = f"API key unauthorized (HTTP {e.code})"
-            logger.info("data.gov.in API key unauthorized (HTTP %s: %s).", e.code, e.reason)
+            logger.debug("data.gov.in API key unauthorized (HTTP %s: %s).", e.code, e.reason)
             return [], f"API key unauthorized (HTTP {e.code})"
-        logger.warning("data.gov.in HTTP error: %s", e)
+        logger.debug("data.gov.in HTTP error: %s", e)
         return [], f"HTTP {e.code}: {e.reason}"
     except urllib.error.URLError as e:
-        logger.info("data.gov.in connection error: %s", e.reason)
+        _KEY_AUTH_CACHE["key"] = DATA_GOV_API_KEY
+        _KEY_AUTH_CACHE["authorized"] = False
+        _KEY_AUTH_CACHE["last_checked"] = time.time()
+        _KEY_AUTH_CACHE["error_message"] = f"Network connection unavailable ({e.reason})"
+        logger.debug("data.gov.in network unavailable: %s", e.reason)
         return [], f"Network error: {str(e.reason)}"
     except Exception as e:
-        logger.warning("Unexpected error querying data.gov.in: %s", e)
+        _KEY_AUTH_CACHE["key"] = DATA_GOV_API_KEY
+        _KEY_AUTH_CACHE["authorized"] = False
+        _KEY_AUTH_CACHE["last_checked"] = time.time()
+        _KEY_AUTH_CACHE["error_message"] = str(e)
+        logger.debug("Unexpected error querying data.gov.in: %s", e)
         return [], f"API query failure: {str(e)}"
 
     raw_records = payload.get("records") or payload.get("data") or []

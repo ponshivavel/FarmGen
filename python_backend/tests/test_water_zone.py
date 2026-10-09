@@ -14,6 +14,7 @@ from python_backend.services.water_zone import (
     compute_irrigation_priority,
     generate_spatial_grid_zones,
     SOIL_MOISTURE_DISCLAIMER,
+    WATER_ZONE_CELL_SIZE_METERS,
 )
 from python_backend.services.farm_state import get_farm_state
 
@@ -228,6 +229,39 @@ class TestFarmWaterZoneMapping(unittest.TestCase):
             self.assertIsNone(feat.properties.ndvi_previous)
             self.assertIsNone(feat.properties.ndwi_change)
             self.assertIsNone(feat.properties.ndvi_change)
+
+    # 23. Configuration: default grid size is WATER_ZONE_CELL_SIZE_METERS (10m)
+    def test_default_grid_size_10m(self):
+        self.assertEqual(WATER_ZONE_CELL_SIZE_METERS, 10)
+        res = get_water_zones(farm_id="farm-karur-01", demo=True)
+        self.assertEqual(res.zone_size_meters, 10)
+        self.assertGreater(len(res.features), 20)
+
+    # 24. Granularity comparison: 10m grid produces more granular cells than 20m and 30m
+    def test_grid_resolution_granularity_10m_vs_20m(self):
+        res_10 = get_water_zones(farm_id="farm-karur-01", zone_size=10, demo=True)
+        res_20 = get_water_zones(farm_id="farm-karur-01", zone_size=20, demo=True)
+        res_30 = get_water_zones(farm_id="farm-karur-01", zone_size=30, demo=True)
+        self.assertGreater(len(res_10.features), len(res_20.features))
+        self.assertGreater(len(res_20.features), len(res_30.features))
+        # Each 10m cell represents a smaller area than 20m cell
+        avg_area_10 = sum(f.properties.area_sqm for f in res_10.features) / len(res_10.features)
+        avg_area_20 = sum(f.properties.area_sqm for f in res_20.features) / len(res_20.features)
+        self.assertLess(avg_area_10, avg_area_20)
+
+    # 25. Realistic multi-tier priority distribution across 10m grid
+    def test_multi_tier_priority_distribution_10m(self):
+        res = get_water_zones(farm_id="farm-karur-01", zone_size=10, demo=True)
+        priorities = set(f.properties.irrigation_priority for f in res.features)
+        # Should have diverse priorities across the field
+        self.assertTrue(IrrigationPriority.HIGH in priorities or IrrigationPriority.MEDIUM in priorities)
+        self.assertTrue(IrrigationPriority.LOW in priorities or IrrigationPriority.MONITOR in priorities)
+        # Exact summary counts match feature counts
+        p_counts = res.summary.priority_counts
+        for p in priorities:
+            p_val = p.value if hasattr(p, "value") else str(p)
+            actual_count = sum(1 for f in res.features if f.properties.irrigation_priority == p)
+            self.assertEqual(p_counts.get(p_val, 0), actual_count)
 
 if __name__ == "__main__":
     unittest.main()

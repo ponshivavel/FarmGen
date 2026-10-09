@@ -75,15 +75,15 @@ export const FarmForm: React.FC<FarmFormProps> = ({
     const newErrors: { [key: string]: string } = {};
 
     if (!name.trim()) {
-      newErrors.name = 'Please enter your farm name.';
+      newErrors.name = 'Farm name cannot be empty.';
     }
 
     if (!crop.trim()) {
-      newErrors.crop = 'Please select your crop.';
+      newErrors.crop = 'Crop name cannot be empty.';
     }
 
     if (!boundary || boundary.length < 3) {
-      newErrors.boundary = 'Please draw your field boundary on the map before saving.';
+      newErrors.boundary = 'Farm boundary must contain a valid polygon (at least 3 vertices).';
     }
 
     if (Object.keys(newErrors).length > 0) {
@@ -104,6 +104,8 @@ export const FarmForm: React.FC<FarmFormProps> = ({
 
     const farmToSave: FarmRecord = {
       id: initialData?.id || `farm-${Date.now()}`,
+      farmerId: initialData?.farmerId || initialData?.farmer_id,
+      farmer_id: initialData?.farmerId || initialData?.farmer_id,
       name: name.trim(),
       location: locClean,
       locationName: locClean,
@@ -252,13 +254,15 @@ export const FarmForm: React.FC<FarmFormProps> = ({
 
           {/* Crop & Crop Variety Row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {/* Crop Selector (Required) */}
+            {/* Crop Input (Required) */}
             <div>
-              <label htmlFor="farm-crop-select" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                Primary Crop <span className="text-rose-500">*</span>
+              <label htmlFor="farm-crop-input" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                Crop Name <span className="text-rose-500">*</span>
               </label>
-              <select
-                id="farm-crop-select"
+              <input
+                id="farm-crop-input"
+                type="text"
+                list="farm-crop-suggestions"
                 value={crop}
                 onChange={(e) => {
                   setCrop(e.target.value);
@@ -266,19 +270,18 @@ export const FarmForm: React.FC<FarmFormProps> = ({
                     setErrors((prev) => ({ ...prev, crop: '' }));
                   }
                 }}
+                placeholder="e.g. Tomato"
                 className={`w-full px-3.5 py-2.5 text-sm rounded-xl border transition-all focus:outline-none bg-slate-50 focus:bg-white text-slate-800 ${
                   errors.crop
                     ? 'border-rose-300 focus:ring-2 focus:ring-rose-200'
                     : 'border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100'
                 }`}
-              >
-                <option value="">-- Select Crop --</option>
+              />
+              <datalist id="farm-crop-suggestions">
                 {CROP_OPTIONS.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
+                  <option key={c} value={c} />
                 ))}
-              </select>
+              </datalist>
             </div>
 
             {/* Crop Variety */}

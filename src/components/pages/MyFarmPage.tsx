@@ -32,9 +32,10 @@ import {
 
 interface MyFarmPageProps {
   onNavigate?: (route: string) => void;
+  onFarmUpdated?: (farm: FarmRecord) => void;
 }
 
-export const MyFarmPage: React.FC<MyFarmPageProps> = ({ onNavigate }) => {
+export const MyFarmPage: React.FC<MyFarmPageProps> = ({ onNavigate, onFarmUpdated }) => {
   const [farm, setFarm] = useState<FarmRecord | null>(null);
   const [boundary, setBoundary] = useState<[number, number][]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -83,6 +84,7 @@ export const MyFarmPage: React.FC<MyFarmPageProps> = ({ onNavigate }) => {
       setIsDrawing(false);
       setIsEditingBoundary(false);
       setSaveSuccessMsg('✅ Farm saved successfully.');
+      onFarmUpdated?.(saved);
 
       // Auto dismiss success message after 4s
       setTimeout(() => {
@@ -121,6 +123,7 @@ export const MyFarmPage: React.FC<MyFarmPageProps> = ({ onNavigate }) => {
       setIsDrawing(false);
       setIsEditingBoundary(false);
       setSaveSuccessMsg('✅ Reset back to Green Valley Farm demo.');
+      onFarmUpdated?.(demo);
       setTimeout(() => setSaveSuccessMsg(null), 3000);
     } catch (err) {
       console.error('Error resetting demo farm:', err);

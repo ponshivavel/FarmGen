@@ -36,6 +36,8 @@ import {
   fetchFarmList,
   switchActiveFarm,
 } from '../../services/farmService';
+import { fetchFarmerProfile, DEFAULT_FARMER } from '../../services/farmerService';
+import { FarmerProfile } from '../../types/farm';
 import { getWeather, getDemoWeatherData } from '../../services/weatherService';
 import { getMarketData } from '../../services/marketService';
 import { getLatestSatelliteAnalysis } from '../../services/satelliteService';
@@ -46,17 +48,20 @@ import { getFarmCenter } from '../../utils/geoUtils';
 interface DashboardPageProps {
   onNavigate: (route: NavRoute) => void;
   onDataSourcesLoaded?: (sources: any) => void;
+  farmer?: FarmerProfile;
 }
 
 export const DashboardPage: React.FC<DashboardPageProps> = ({
   onNavigate,
   onDataSourcesLoaded,
+  farmer: propFarmer,
 }) => {
   const { t, language } = useLanguage();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [farmerState, setFarmerState] = useState<FarmerProfile>(propFarmer || DEFAULT_FARMER);
   const [farm, setFarm] = useState<FarmProfile | null>(null);
   const [centralState, setCentralState] = useState<CentralFarmState | null>(null);
   const [unifiedContext, setUnifiedContext] = useState<UnifiedFarmContext | null>(null);
@@ -88,9 +93,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
    */
   const getGreeting = () => {
     const hour = new Date().getHours();
-    if (hour < 12) return t('goodMorning');
-    if (hour < 17) return t('goodAfternoon');
-    return t('goodEvening');
+    const name = farmerState?.farmer_name ? ` ${farmerState.farmer_name}` : '';
+    if (hour < 12) return `${t('goodMorning')}${name}`;
+    if (hour < 17) return `${t('goodAfternoon')}${name}`;
+    return `${t('goodEvening')}${name}`;
   };
 
   /**
@@ -156,14 +162,25 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       setLoading(true);
       setError(null);
 
-      // 1. Fetch available farms list for selector
+      // 1. Fetch available farms list & farmer profile
       try {
-        const listData = await fetchFarmList();
-        if (listData?.farms) {
-          setFarmList(listData.farms);
+        const [listData, fProfile] = await Promise.all([
+          fetchFarmList().catch(() => ({ farms: [], activeFarmId: '' })),
+          fetchFarmerProfile().catch(() => DEFAULT_FARMER),
+        ]);
+        if (listData?.farms && Array.isArray(listData.farms)) {
+          const normalizedFarms = listData.farms.map((f: any, idx: number) => ({
+            ...f,
+            id: f.farm_id || f.id || `farm-${idx}`,
+            name: f.farm_name || f.name || `Farm ${idx + 1}`,
+          }));
+          setFarmList(normalizedFarms);
+        }
+        if (fProfile && fProfile.farmer_id) {
+          setFarmerState(fProfile);
         }
       } catch (listErr) {
-        console.warn('Could not fetch farm list:', listErr);
+        console.warn('Could not fetch farm list or farmer profile:', listErr);
       }
 
       // 2. Fetch Unified Farm Context from Python backend
@@ -320,16 +337,20 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             {farmList.length > 1 && (
               <div className="relative inline-flex items-center">
                 <select
-                  value={farm.id}
+                  value={farm.id || (farm as any).farm_id}
                   disabled={switchingFarm}
                   onChange={(e) => handleSwitchFarm(e.target.value)}
                   className="appearance-none bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold py-2 pl-3 pr-8 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-emerald-500/40 cursor-pointer"
                 >
-                  {farmList.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.name} ({f.district})
-                    </option>
-                  ))}
+                  {farmList.map((f, idx) => {
+                    const farmId = f.id || f.farm_id || `farm-opt-${idx}`;
+                    const farmName = f.name || f.farm_name || `Farm ${idx + 1}`;
+                    return (
+                      <option key={farmId} value={farmId}>
+                        {farmName}{f.district ? ` (${f.district})` : ''}
+                      </option>
+                    );
+                  })}
                 </select>
                 <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 pointer-events-none" />
               </div>
@@ -349,8 +370,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           </div>
         </div>
 
-        {/* 3-4 Compact Summary Items loaded from backend FarmState */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-5">
+        {/* Compact Summary Items loaded from backend FarmState */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 mt-5">
           {/* Farm */}
           <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/70">
             <span className="text-[11px] font-semibold uppercase text-slate-400 block tracking-wider">
@@ -358,6 +379,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             </span>
             <span className="text-sm sm:text-base font-bold text-slate-900 truncate block mt-0.5">
               {farmName}
+            </span>
+            <span className="text-[10px] text-slate-500 truncate block">
+              {farm.location || farm.locationName || 'Karur, Tamil Nadu'}
             </span>
           </div>
 
@@ -401,6 +425,19 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             </span>
             <span className="text-sm sm:text-base font-bold text-slate-900 block mt-0.5">
               {irrigationMethod}
+            </span>
+          </div>
+
+          {/* Farm Boundary / Status */}
+          <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/70">
+            <span className="text-[11px] font-semibold uppercase text-slate-400 block tracking-wider">
+              {t('boundaryLayer')}
+            </span>
+            <span className="text-xs font-bold text-emerald-700 block mt-0.5">
+              ✓ Saved Boundary
+            </span>
+            <span className="text-[10px] text-slate-500 block">
+              {farm.boundaryPolygon?.length || 0} vertices
             </span>
           </div>
         </div>

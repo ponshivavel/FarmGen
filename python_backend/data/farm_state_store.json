@@ -1,24 +1,96 @@
 {
-  "active_farmer_id": "FARM001",
+  "active_farmer_id": "FMR_TEST_AUTH",
   "farmers": {
     "FARM001": {
       "farmer_id": "FARM001",
       "farmer_name": "Murugan",
       "language": "en",
       "unit_preference": "metric",
-      "created_at": "2026-09-01T00:00:00Z",
-      "updated_at": "2026-09-14T07:18:45.857947+00:00"
+      "created_at": "2026-10-08T06:49:06.439351+00:00",
+      "updated_at": "2026-10-08T10:42:34.541491+00:00"
     },
     "FARM002": {
       "farmer_id": "FARM002",
       "farmer_name": "Selvam",
       "language": "en",
       "unit_preference": "metric",
-      "created_at": "2026-09-14T07:17:31.398199+00:00",
-      "updated_at": "2026-09-14T07:18:45.838301+00:00"
+      "created_at": "2026-10-08T06:49:06.461461+00:00",
+      "updated_at": "2026-10-08T10:42:27.267906+00:00"
+    },
+    "FMR001": {
+      "farmer_id": "FMR001",
+      "farmer_name": "Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-08T06:49:06.483495+00:00",
+      "updated_at": "2026-10-08T10:42:27.326373+00:00"
+    },
+    "FMR999": {
+      "farmer_id": "FMR999",
+      "farmer_name": "Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-08T06:50:35.616619+00:00",
+      "updated_at": "2026-10-08T10:42:27.373779+00:00"
+    },
+    "FMR_PERSIST_TEST": {
+      "farmer_id": "FMR_PERSIST_TEST",
+      "farmer_name": "Farmer FMR_PERSIST_TEST",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-08T06:50:50.034475+00:00",
+      "updated_at": "2026-10-08T10:42:27.415492+00:00"
+    },
+    "FMR_DIRECT_PG": {
+      "farmer_id": "FMR_DIRECT_PG",
+      "farmer_name": "Farmer FMR_DIRECT_PG",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-08T06:51:33.115761+00:00",
+      "updated_at": "2026-10-08T10:42:27.476007+00:00"
+    },
+    "FMR_TEST_AUTH": {
+      "farmer_id": "FMR_TEST_AUTH",
+      "farmer_name": "Auth Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-08T06:51:34.461288+00:00",
+      "updated_at": "2026-10-09T14:42:57.450082+00:00"
+    },
+    "adminfarmgen": {
+      "farmer_id": "adminfarmgen",
+      "farmer_name": "Admin@1234",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-08T07:00:06.923038+00:00",
+      "updated_at": "2026-10-08T10:42:27.569761+00:00"
+    },
+    "FMR_E2E_01": {
+      "farmer_id": "FMR_E2E_01",
+      "farmer_name": "E2E Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-08T09:49:10.366541+00:00",
+      "updated_at": "2026-10-08T10:42:27.625770+00:00"
+    },
+    "FMR_PERSIST_CHECK": {
+      "farmer_id": "FMR_PERSIST_CHECK",
+      "farmer_name": "Persistent Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-08T10:06:08.831756+00:00",
+      "updated_at": "2026-10-08T10:42:27.674919+00:00"
+    },
+    "FMR-540LOI": {
+      "farmer_id": "FMR-540LOI",
+      "farmer_name": "ponshivavel",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-08T10:09:46.769978+00:00",
+      "updated_at": "2026-10-08T10:42:27.706985+00:00"
     }
   },
-  "active_farm_id": "farm-karur-01",
+  "active_farm_id": "farm-pg-reload-test",
   "farms": {
     "farm-karur-01": {
       "farm_id": "farm-karur-01",
@@ -84,6 +156,22 @@
       "state": "Tamil Nadu",
       "area_acres": 3.5,
       "area_hectares": 1.42,
+      "soil_type": "Alluvial Loam",
+      "soil_test": {
+        "ph": 7.2,
+        "nitrogenStatus": "MEDIUM",
+        "potassiumStatus": "MEDIUM",
+        "phosphorusStatus": "MEDIUM"
+      },
+      "crop_status": "PLANTED",
+      "crop_name": "Sugarcane",
+      "variety": "CO 86032",
+      "sowing_date": "2026-03-10",
+      "expected_harvest_date": "2027-02-15",
+      "harvest_date": null,
+      "growth_stage": "Grand Growth",
+      "irrigation_method": "Drip Irrigation",
+      "pump_flow_rate_lph": 5000.0,
       "boundary_polygon": [
         [
           10.981,
@@ -102,36 +190,36 @@
           78.093
         ]
       ],
+      "boundary_geojson": null,
       "coordinates": {
         "lat": 10.9805,
         "lng": 78.0938
       },
-      "soil_type": "Alluvial Loam",
-      "soil_test": {
-        "nitrogenStatus": "MEDIUM",
-        "phosphorusStatus": "MEDIUM",
-        "potassiumStatus": "MEDIUM",
-        "ph": 7.2
-      },
-      "crop_status": "PLANTED",
-      "crop_name": "Sugarcane",
-      "variety": "CO 86032",
-      "sowing_date": "2026-03-10",
-      "expected_harvest_date": "2027-02-15",
-      "harvest_date": null,
-      "growth_stage": "Grand Growth",
-      "irrigation_method": "Drip Irrigation",
-      "pump_flow_rate_lph": 5000.0,
-      "is_demo": true
+      "is_demo": true,
+      "warnings": null,
+      "created_at": "2026-10-08T06:49:06.582799+00:00",
+      "updated_at": "2026-10-08T10:42:27.839160+00:00"
     },
     "farm-namakkal-03": {
       "farm_id": "farm-namakkal-03",
+      "farmer_id": "FARM001",
       "farm_name": "Drylands Plot",
       "location": "Namakkal, Tamil Nadu",
       "district": "Namakkal",
       "state": "Tamil Nadu",
       "area_acres": 2.0,
       "area_hectares": 0.81,
+      "soil_type": "Red Sandy Loam",
+      "soil_test": null,
+      "crop_status": "NOT_PLANTED",
+      "crop_name": null,
+      "variety": null,
+      "sowing_date": null,
+      "expected_harvest_date": null,
+      "harvest_date": null,
+      "growth_stage": null,
+      "irrigation_method": "Drip",
+      "pump_flow_rate_lph": 3000.0,
       "boundary_polygon": [
         [
           11.221,
@@ -150,32 +238,36 @@
           78.166
         ]
       ],
+      "boundary_geojson": null,
       "coordinates": {
         "lat": 11.2205,
         "lng": 78.1668
       },
-      "soil_type": "Red Sandy Loam",
-      "soil_test": null,
-      "crop_status": "NOT_PLANTED",
-      "crop_name": null,
-      "variety": null,
-      "sowing_date": null,
-      "expected_harvest_date": null,
-      "harvest_date": null,
-      "growth_stage": null,
-      "irrigation_method": "Drip",
-      "pump_flow_rate_lph": 3000.0,
       "is_demo": true,
-      "farmer_id": "FARM001"
+      "warnings": null,
+      "created_at": "2026-10-08T06:49:06.634851+00:00",
+      "updated_at": "2026-10-08T10:42:27.918918+00:00"
     },
     "farm-salem-04": {
       "farm_id": "farm-salem-04",
+      "farmer_id": "FARM001",
       "farm_name": "Salem Organic Plot",
       "location": "Salem, Tamil Nadu",
       "district": "Salem",
       "state": "Tamil Nadu",
       "area_acres": 1.8,
       "area_hectares": 0.73,
+      "soil_type": "Clay Loam",
+      "soil_test": null,
+      "crop_status": "HARVESTED",
+      "crop_name": "Rice",
+      "variety": "Ponni",
+      "sowing_date": "2026-03-01",
+      "expected_harvest_date": "2026-07-10",
+      "harvest_date": "2026-07-08",
+      "growth_stage": null,
+      "irrigation_method": "Flood",
+      "pump_flow_rate_lph": 6000.0,
       "boundary_polygon": [
         [
           11.662,
@@ -194,23 +286,352 @@
           78.145
         ]
       ],
+      "boundary_geojson": null,
       "coordinates": {
         "lat": 11.662,
         "lng": 78.1458
       },
-      "soil_type": "Clay Loam",
-      "soil_test": null,
-      "crop_status": "HARVESTED",
-      "crop_name": "Rice",
-      "variety": "Ponni",
-      "sowing_date": "2026-03-01",
-      "expected_harvest_date": "2026-07-10",
-      "harvest_date": "2026-07-08",
-      "growth_stage": null,
-      "irrigation_method": "Flood",
-      "pump_flow_rate_lph": 6000.0,
       "is_demo": true,
-      "farmer_id": "FARM001"
+      "warnings": null,
+      "created_at": "2026-10-08T06:49:06.686969+00:00",
+      "updated_at": "2026-10-08T10:42:27.995358+00:00"
+    },
+    "farm-persist-99": {
+      "farm_id": "farm-persist-99",
+      "farmer_id": "FMR_PERSIST_TEST",
+      "farm_name": "Persistence Organic Valley",
+      "location": "Karur, Tamil Nadu",
+      "district": "Karur",
+      "state": "Tamil Nadu",
+      "area_acres": 2.33,
+      "area_hectares": 0.94,
+      "soil_type": "Red Loam",
+      "soil_test": null,
+      "crop_status": "PLANTED",
+      "crop_name": "Tomato",
+      "variety": "Arka Rakshak",
+      "sowing_date": "2026-08-01",
+      "expected_harvest_date": null,
+      "harvest_date": null,
+      "growth_stage": "Fruit Development & Ripening",
+      "irrigation_method": "Drip Irrigation",
+      "pump_flow_rate_lph": null,
+      "boundary_polygon": [
+        [
+          10.9578,
+          78.0812
+        ],
+        [
+          10.958,
+          78.0824
+        ],
+        [
+          10.9574,
+          78.0825
+        ],
+        [
+          10.9568,
+          78.0824
+        ]
+      ],
+      "boundary_geojson": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              78.0812,
+              10.9578
+            ],
+            [
+              78.0824,
+              10.958
+            ],
+            [
+              78.0825,
+              10.9574
+            ],
+            [
+              78.0824,
+              10.9568
+            ],
+            [
+              78.0812,
+              10.9578
+            ]
+          ]
+        ]
+      },
+      "coordinates": {
+        "lat": 10.9575,
+        "lng": 78.082125
+      },
+      "is_demo": false,
+      "warnings": null,
+      "created_at": "2026-10-08T06:50:50.629484+00:00",
+      "updated_at": "2026-10-08T10:42:28.069425+00:00"
+    },
+    "farm-direct-pg-01": {
+      "farm_id": "farm-direct-pg-01",
+      "farmer_id": "FMR_DIRECT_PG",
+      "farm_name": "Direct PG Farm",
+      "location": "Karur, Tamil Nadu",
+      "district": "Karur",
+      "state": "Tamil Nadu",
+      "area_acres": 6.2,
+      "area_hectares": 2.51,
+      "soil_type": "Red Loam",
+      "soil_test": null,
+      "crop_status": "PLANTED",
+      "crop_name": "Tomato",
+      "variety": null,
+      "sowing_date": "2026-08-01",
+      "expected_harvest_date": null,
+      "harvest_date": null,
+      "growth_stage": null,
+      "irrigation_method": "Drip Irrigation",
+      "pump_flow_rate_lph": null,
+      "boundary_polygon": [
+        [
+          10.957,
+          78.081
+        ],
+        [
+          10.958,
+          78.082
+        ],
+        [
+          10.956,
+          78.082
+        ]
+      ],
+      "boundary_geojson": null,
+      "coordinates": null,
+      "is_demo": true,
+      "warnings": null,
+      "created_at": "2026-10-08T06:51:33.210564+00:00",
+      "updated_at": "2026-10-08T10:42:28.169294+00:00"
+    },
+    "farm-pg-reload-test": {
+      "farm_id": "farm-pg-reload-test",
+      "farmer_id": "FARM001",
+      "farm_name": "Reload Test Farm",
+      "location": "Tamil Nadu",
+      "district": "Karur",
+      "state": "Tamil Nadu",
+      "area_acres": 2.33,
+      "area_hectares": 0.94,
+      "soil_type": "Red Loam",
+      "soil_test": null,
+      "crop_status": "PLANTED",
+      "crop_name": "Tomato",
+      "variety": null,
+      "sowing_date": "2026-07-20",
+      "expected_harvest_date": null,
+      "harvest_date": null,
+      "growth_stage": "Fruit Development & Ripening",
+      "irrigation_method": "Drip Irrigation",
+      "pump_flow_rate_lph": null,
+      "boundary_polygon": [
+        [
+          10.9578,
+          78.0812
+        ],
+        [
+          10.958,
+          78.0824
+        ],
+        [
+          10.9574,
+          78.0825
+        ],
+        [
+          10.9568,
+          78.0824
+        ]
+      ],
+      "boundary_geojson": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              78.0812,
+              10.9578
+            ],
+            [
+              78.0824,
+              10.958
+            ],
+            [
+              78.0825,
+              10.9574
+            ],
+            [
+              78.0824,
+              10.9568
+            ],
+            [
+              78.0812,
+              10.9578
+            ]
+          ]
+        ]
+      },
+      "coordinates": {
+        "lat": 10.9575,
+        "lng": 78.082125
+      },
+      "is_demo": false,
+      "warnings": [],
+      "created_at": "2026-10-08T06:51:33.660941+00:00",
+      "updated_at": "2026-10-09T14:42:57.418743+00:00"
+    },
+    "farm-e2e-01": {
+      "farm_id": "farm-e2e-01",
+      "farmer_id": "FMR_E2E_01",
+      "farm_name": "E2E Persistent Farm",
+      "location": "Tamil Nadu",
+      "district": "Karur",
+      "state": "Tamil Nadu",
+      "area_acres": 2.33,
+      "area_hectares": 0.94,
+      "soil_type": "Red Loam",
+      "soil_test": null,
+      "crop_status": "PLANTED",
+      "crop_name": "Tomato",
+      "variety": null,
+      "sowing_date": "2026-08-01",
+      "expected_harvest_date": null,
+      "harvest_date": null,
+      "growth_stage": "Fruit Development & Ripening",
+      "irrigation_method": "Drip Irrigation",
+      "pump_flow_rate_lph": null,
+      "boundary_polygon": [
+        [
+          10.9578,
+          78.0812
+        ],
+        [
+          10.958,
+          78.0824
+        ],
+        [
+          10.9574,
+          78.0825
+        ],
+        [
+          10.9568,
+          78.0824
+        ]
+      ],
+      "boundary_geojson": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              78.0812,
+              10.9578
+            ],
+            [
+              78.0824,
+              10.958
+            ],
+            [
+              78.0825,
+              10.9574
+            ],
+            [
+              78.0824,
+              10.9568
+            ],
+            [
+              78.0812,
+              10.9578
+            ]
+          ]
+        ]
+      },
+      "coordinates": {
+        "lat": 10.9575,
+        "lng": 78.082125
+      },
+      "is_demo": false,
+      "warnings": null,
+      "created_at": "2026-10-08T09:49:11.560247+00:00",
+      "updated_at": "2026-10-08T10:42:28.314372+00:00"
+    },
+    "farm-persist-01": {
+      "farm_id": "farm-persist-01",
+      "farmer_id": "FMR_PERSIST_CHECK",
+      "farm_name": "PostgreSQL Storage Farm",
+      "location": "Tamil Nadu",
+      "district": "Karur",
+      "state": "Tamil Nadu",
+      "area_acres": 2.33,
+      "area_hectares": 0.94,
+      "soil_type": "Red Loam",
+      "soil_test": null,
+      "crop_status": "PLANTED",
+      "crop_name": "Tomato",
+      "variety": null,
+      "sowing_date": "2026-08-01",
+      "expected_harvest_date": null,
+      "harvest_date": null,
+      "growth_stage": "Fruit Development & Ripening",
+      "irrigation_method": "Drip Irrigation",
+      "pump_flow_rate_lph": null,
+      "boundary_polygon": [
+        [
+          10.9578,
+          78.0812
+        ],
+        [
+          10.958,
+          78.0824
+        ],
+        [
+          10.9574,
+          78.0825
+        ],
+        [
+          10.9568,
+          78.0824
+        ]
+      ],
+      "boundary_geojson": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              78.0812,
+              10.9578
+            ],
+            [
+              78.0824,
+              10.958
+            ],
+            [
+              78.0825,
+              10.9574
+            ],
+            [
+              78.0824,
+              10.9568
+            ],
+            [
+              78.0812,
+              10.9578
+            ]
+          ]
+        ]
+      },
+      "coordinates": {
+        "lat": 10.9575,
+        "lng": 78.082125
+      },
+      "is_demo": false,
+      "warnings": null,
+      "created_at": "2026-10-08T10:06:09.965203+00:00",
+      "updated_at": "2026-10-08T10:42:28.376975+00:00"
     }
   }
 }

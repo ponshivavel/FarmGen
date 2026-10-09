@@ -8,6 +8,7 @@ import {
 import { SAMPLE_FARM, SAMPLE_FARM_RECORD } from '../config/constants';
 import { latLngsToGeoJSON, geoJSONToLatLngs, calculatePolygonCenter } from '../utils/geoUtils';
 import { clearSatelliteCache } from './satelliteService';
+import { fetchFarmerProfile } from './farmerService';
 
 const FARM_STORAGE_KEY = 'farmgen_active_farm';
 
@@ -30,19 +31,26 @@ export function centralStateToFarmRecord(central: CentralFarmState): FarmRecord 
     ? calculatePolygonCenter(boundary)
     : { lat: 10.957, lng: 78.082 };
 
+  const loc = central.location || 'Karur, Tamil Nadu';
+
   return {
     id: central.farm_id,
+    farmerId: central.farmer_id || 'FARM001',
+    farmer_id: central.farmer_id || 'FARM001',
     name: central.farm_name,
-    location: central.location,
-    district: central.district || central.location?.split(',')[0]?.trim() || 'Karur',
+    location: loc,
+    locationName: loc,
+    district: central.district || loc.split(',')[0]?.trim() || 'Karur',
     state: central.state || 'Tamil Nadu',
     crop: central.crop_name || 'Tomato',
+    cropVariety: central.variety || '',
     variety: central.variety || '',
     areaAcres: central.area_acres,
-    areaHectares: central.area_hectares,
+    areaHectares: central.area_hectares || Number((central.area_acres * 0.404686).toFixed(2)),
     soilType: central.soil_type || 'Red Loam',
     sowingDate: central.sowing_date || '',
     irrigationType: central.irrigation_method || 'Drip Irrigation',
+    irrigationMethod: central.irrigation_method || 'Drip Irrigation',
     coordinates: coords,
     boundaryPolygon: boundary,
     boundary: central.boundary_geojson || latLngsToGeoJSON(boundary),
@@ -182,11 +190,14 @@ export async function getFarm(farmId?: string): Promise<FarmRecord | null> {
 export async function saveFarm(farm: FarmRecord): Promise<FarmRecord> {
   const center = calculatePolygonCenter(farm.boundaryPolygon);
   const boundaryGeoJSON = latLngsToGeoJSON(farm.boundaryPolygon);
+  const farmerProfile = await fetchFarmerProfile().catch(() => null);
+  const fid = farm.farmerId || farm.farmer_id || farmerProfile?.farmer_id || 'FARM001';
 
-  const payload: Partial<CentralFarmState> & { farm_id?: string } = {
+  const payload: Partial<CentralFarmState> & { farm_id?: string; farmer_id?: string } = {
     farm_id: farm.id || `farm-${Date.now()}`,
+    farmer_id: fid,
     farm_name: farm.name,
-    location: farm.location,
+    location: farm.location || farm.locationName || 'Karur, Tamil Nadu',
     district: farm.district || farm.location?.split(',')[0]?.trim() || 'Karur',
     state: farm.state || 'Tamil Nadu',
     area_acres: farm.areaAcres,
@@ -195,10 +206,10 @@ export async function saveFarm(farm: FarmRecord): Promise<FarmRecord> {
     boundary_geojson: boundaryGeoJSON,
     coordinates: center,
     crop_name: farm.crop,
-    variety: farm.variety,
+    variety: farm.variety || farm.cropVariety || '',
     soil_type: farm.soilType,
     sowing_date: farm.sowingDate,
-    irrigation_method: farm.irrigationType,
+    irrigation_method: farm.irrigationType || farm.irrigationMethod || 'Drip Irrigation',
     crop_status: 'PLANTED',
     is_demo: false,
   };
@@ -360,17 +371,19 @@ export async function getFarmProfile(): Promise<FarmProfile> {
 
   return {
     id: record.id,
+    farmerId: record.farmerId || record.farmer_id || 'FARM001',
+    farmer_id: record.farmerId || record.farmer_id || 'FARM001',
     name: record.name,
-    location: record.locationName,
+    location: record.location || record.locationName || 'Karur, Tamil Nadu',
     district: record.district || 'Karur',
     state: record.state || 'Tamil Nadu',
     crop: record.crop,
-    cropVariety: record.cropVariety,
+    cropVariety: record.cropVariety || record.variety,
     areaAcres: record.areaAcres,
     areaHectares: record.areaHectares,
     soilType: record.soilType,
     sowingDate: record.sowingDate,
-    irrigationType: `${record.irrigationMethod} irrigation`,
+    irrigationType: record.irrigationType || record.irrigationMethod || 'Drip Irrigation',
     coordinates: record.coordinates || calculatePolygonCenter(boundary),
     boundaryPolygon: boundary,
     boundaryGeoJSON: record.boundary,
