@@ -2,7 +2,7 @@ import { WeatherConditionDetails } from '../types/weather';
 
 /**
  * Maps WMO Weather Interpretation Codes (used by Open-Meteo)
- * to human-friendly conditions, Lucide icon keys, emojis, and descriptions.
+ * to human-friendly conditions, Lucide icon keys, and descriptions.
  *
  * Reference: https://open-meteo.com/en/docs
  */
@@ -13,28 +13,28 @@ export function weatherCodeToCondition(code: number): WeatherConditionDetails {
         condition: 'Clear Sky',
         description: 'Mainly sunny and clear sky',
         icon: 'sun',
-        emoji: '☀️',
+        emoji: '',
       };
     case 1:
       return {
         condition: 'Mainly Clear',
         description: 'Mainly clear sky with slight cloud cover',
         icon: 'cloud-sun',
-        emoji: '🌤️',
+        emoji: '',
       };
     case 2:
       return {
         condition: 'Partly Cloudy',
         description: 'Partly cloudy with sunny intervals',
         icon: 'cloud-sun',
-        emoji: '⛅',
+        emoji: '',
       };
     case 3:
       return {
         condition: 'Overcast',
         description: 'Dense cloud cover across region',
         icon: 'cloud',
-        emoji: '☁️',
+        emoji: '',
       };
     case 45:
     case 48:
@@ -42,28 +42,28 @@ export function weatherCodeToCondition(code: number): WeatherConditionDetails {
         condition: 'Foggy',
         description: 'Fog or depositing rime fog',
         icon: 'cloud-fog',
-        emoji: '🌫️',
+        emoji: '',
       };
     case 51:
       return {
         condition: 'Light Drizzle',
         description: 'Light intermittent drizzle',
         icon: 'cloud-drizzle',
-        emoji: '🌦️',
+        emoji: '',
       };
     case 53:
       return {
         condition: 'Moderate Drizzle',
         description: 'Moderate steady drizzle',
         icon: 'cloud-drizzle',
-        emoji: '🌦️',
+        emoji: '',
       };
     case 55:
       return {
         condition: 'Dense Drizzle',
         description: 'Heavy dense drizzle',
         icon: 'cloud-drizzle',
-        emoji: '🌧️',
+        emoji: '',
       };
     case 56:
     case 57:
@@ -71,28 +71,28 @@ export function weatherCodeToCondition(code: number): WeatherConditionDetails {
         condition: 'Freezing Drizzle',
         description: 'Freezing drizzle conditions',
         icon: 'cloud-drizzle',
-        emoji: '🌧️',
+        emoji: '',
       };
     case 61:
       return {
         condition: 'Slight Rain',
         description: 'Light scattered rain showers',
         icon: 'rain',
-        emoji: '🌧️',
+        emoji: '',
       };
     case 63:
       return {
         condition: 'Moderate Rain',
         description: 'Steady agricultural rain',
         icon: 'rain',
-        emoji: '🌧️',
+        emoji: '',
       };
     case 65:
       return {
         condition: 'Heavy Rain',
         description: 'Heavy continuous rainfall',
         icon: 'rain',
-        emoji: '🌧️',
+        emoji: '',
       };
     case 66:
     case 67:
@@ -100,7 +100,7 @@ export function weatherCodeToCondition(code: number): WeatherConditionDetails {
         condition: 'Freezing Rain',
         description: 'Freezing rain precipitation',
         icon: 'rain',
-        emoji: '🌧️',
+        emoji: '',
       };
     case 71:
     case 73:
@@ -110,28 +110,28 @@ export function weatherCodeToCondition(code: number): WeatherConditionDetails {
         condition: 'Snow',
         description: 'Snowfall or snow grains',
         icon: 'snowflake',
-        emoji: '❄️',
+        emoji: '',
       };
     case 80:
       return {
         condition: 'Light Rain Showers',
         description: 'Scattered slight rain showers',
         icon: 'rain',
-        emoji: '🌦️',
+        emoji: '',
       };
     case 81:
       return {
         condition: 'Rain Showers',
         description: 'Moderate passing rain showers',
         icon: 'rain',
-        emoji: '🌧️',
+        emoji: '',
       };
     case 82:
       return {
         condition: 'Violent Showers',
         description: 'Heavy torrential downpour',
         icon: 'rain',
-        emoji: '🌧️',
+        emoji: '',
       };
     case 85:
     case 86:
@@ -139,14 +139,14 @@ export function weatherCodeToCondition(code: number): WeatherConditionDetails {
         condition: 'Snow Showers',
         description: 'Passing snow showers',
         icon: 'snowflake',
-        emoji: '❄️',
+        emoji: '',
       };
     case 95:
       return {
         condition: 'Thunderstorm',
         description: 'Thunderstorm with possible lightning',
         icon: 'cloud-lightning',
-        emoji: '⛈️',
+        emoji: '',
       };
     case 96:
     case 99:
@@ -154,14 +154,14 @@ export function weatherCodeToCondition(code: number): WeatherConditionDetails {
         condition: 'Severe Thunderstorm',
         description: 'Thunderstorm with heavy precipitation and hail',
         icon: 'cloud-lightning',
-        emoji: '⛈️',
+        emoji: '',
       };
     default:
       return {
         condition: 'Partly Cloudy',
         description: 'Variable cloudiness',
         icon: 'cloud-sun',
-        emoji: '⛅',
+        emoji: '',
       };
   }
 }

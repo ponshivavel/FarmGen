@@ -1,0 +1,250 @@
+{
+  "audit_timestamp": "2026-11-02T10:11:41.023953+00:00",
+  "tests": {
+    "gemini": {
+      "configured_model": "gemini-3.8-flash",
+      "api_key_configured": false,
+      "live_request": {
+        "status": "PARTIAL",
+        "detail": "GEMINI_API_KEY environment variable is not provisioned in the current execution shell. Rule-based fallback active."
+      },
+      "rule_fallback_verification": {
+        "status": "PASS",
+        "aiStatus": "API_KEY_MISSING",
+        "answer_sample": "FarmGen recommends to MONITOR irrigation today because weather forecast and canopy indices are being monitored.. Forecast rainfall may contribute wate",
+        "sources": [
+          "User-provided farm profile"
+        ]
+      }
+    },
+    "firebase": {
+      "configured_project": "primordial-chicken-qpqwl",
+      "firestore_database_id": "ai-studio-farmgen-f8e193b7-6d1d-46d2-868b-87e9d814d19d",
+      "app_id": "1:1009367340623:web:410c8d9bb80fb5e356fc3a",
+      "auth_domain": "primordial-chicken-qpqwl.firebaseapp.com",
+      "rest_connection": {
+        "status": "HTTP_RESPONSE",
+        "http_code": 404,
+        "reason": "Not Found",
+        "body": "{\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"Document \\\"projects/primordial-chicken-qpqwl/databases/ai-studio-farmgen-f8e193b7-6d1d-46d2-868b-87e9d814d19d/documents/test/connection\\\" not found.\",\n "
+      },
+      "unauthenticated_users_read": {
+        "status": "PASS (DENIED)",
+        "detail": "Correctly blocked unauthenticated access",
+        "http_code": 403
+      },
+      "unauthenticated_farms_write": {
+        "status": "PASS (DENIED)",
+        "detail": "Correctly blocked unauthenticated write",
+        "http_code": 403
+      }
+    },
+    "earth_engine": {
+      "connected": false,
+      "status": "EARTH_ENGINE_UNAVAILABLE",
+      "earthEngineStatus": "EARTH_ENGINE_UNAVAILABLE",
+      "project": "farmgen-506015",
+      "dataset": "COPERNICUS/S2_SR_HARMONIZED",
+      "authMethod": "Not Connected",
+      "error": "earthengine-api package not installed in environment",
+      "checkedAt": "2026-11-02T10:11:44.738936Z"
+    },
+    "satellite_processing": {
+      "formula_verified": true,
+      "index_name": "NDMI (Normalized Difference Moisture Index)",
+      "bands": {
+        "nir": "B8 (10m)",
+        "swir1": "B11 (20m)"
+      },
+      "native_resolution": {
+        "B8": 10,
+        "B11": 20,
+        "composite": 10,
+        "note": "B8 NIR native 10m; B11 SWIR-1 native 20m resampled to 10m in GEE composite"
+      },
+      "ndvi_classification": {
+        "0.15": "Very Low",
+        "0.35": "Low",
+        "0.55": "Moderate",
+        "0.68": "Healthy",
+        "0.85": "Very High"
+      },
+      "ndmi_classification": {
+        "0.25": "High canopy hydration",
+        "0.12": "Adequate canopy moisture",
+        "-0.10": "Mild canopy moisture deficit",
+        "-0.30": "Significant canopy moisture deficit"
+      }
+    },
+    "mandi": {
+      "tn_agrimark": {
+        "endpoint": "https://agrimark.tn.gov.in/home/us_dist_report_api",
+        "duration_s": 35.361,
+        "success": false,
+        "record_count": 0,
+        "sample": null,
+        "error": "Network timeout/connection error: timed out"
+      },
+      "data_gov_in": {
+        "endpoint": "https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070",
+        "duration_s": 0.0,
+        "success": false,
+        "record_count": 0,
+        "error": "MARKET_API_KEY_MISSING"
+      },
+      "market_intelligence": {
+        "commodity": null,
+        "market": "Karur",
+        "current_modal_price": 3300.0,
+        "trend_direction": "neutral",
+        "recommendation": "MONITOR",
+        "data_status": "ADMIN_REFERENCE",
+        "data_source": "ADMIN_REFERENCE"
+      }
+    },
+    "irrigation": {
+      "test_case_tomato_flowering": {
+        "et0_mm": 5.4,
+        "kc": 1.15,
+        "etc_mm": 6.21,
+        "effective_rainfall_mm": 0.0,
+        "gross_irrigation_mm": 6.9,
+        "volume_liters": 117557,
+        "action": "IRRIGATE_TODAY",
+        "advisory": "Apply estimated 6.9mm irrigation today. Weather shows max temp of 33.2\u00b0C. Drip application ensures direct root-zone delivery without canopy wetting."
+      },
+      "math_precision": {
+        "calculated_volume_liters": 117557,
+        "actual_volume_liters": 117557,
+        "difference_liters": 0,
+        "precision_verified": true
+      }
+    }
+  },
+  "performance": {
+    "load_tests": {
+      "concurrency_10": {
+        "concurrency": 10,
+        "total_requests": 20,
+        "total_time_seconds": 0.026,
+        "requests_per_sec": 784.19,
+        "errors": 0,
+        "error_rate_pct": 0.0,
+        "p50_ms": 5.91,
+        "p95_ms": 9.12,
+        "p99_ms": 9.12
+      },
+      "concurrency_25": {
+        "concurrency": 25,
+        "total_requests": 50,
+        "total_time_seconds": 0.045,
+        "requests_per_sec": 1100.24,
+        "errors": 0,
+        "error_rate_pct": 0.0,
+        "p50_ms": 10.84,
+        "p95_ms": 17.3,
+        "p99_ms": 19.93
+      },
+      "concurrency_50": {
+        "concurrency": 50,
+        "total_requests": 100,
+        "total_time_seconds": 0.067,
+        "requests_per_sec": 1499.89,
+        "errors": 0,
+        "error_rate_pct": 0.0,
+        "p50_ms": 12.86,
+        "p95_ms": 22.91,
+        "p99_ms": 29.05
+      },
+      "concurrency_100": {
+        "concurrency": 100,
+        "total_requests": 200,
+        "total_time_seconds": 0.217,
+        "requests_per_sec": 920.1,
+        "errors": 0,
+        "error_rate_pct": 0.0,
+        "p50_ms": 37.32,
+        "p95_ms": 84.33,
+        "p99_ms": 93.81
+      }
+    }
+  },
+  "failures": {
+    "gemini_graceful_degradation": {
+      "status": "PASS",
+      "recovered_without_exception": true,
+      "has_structured_answer": true,
+      "fallback_tag": "API_KEY_MISSING"
+    },
+    "sync_failure_non_blocking": {
+      "status": "PASS",
+      "isolated_without_crash": true,
+      "execution_time_seconds": 0.438
+    },
+    "idempotent_retry_handling": {
+      "status": "PASS",
+      "profile_consistent": true
+    }
+  },
+  "supabase_rls": {
+    "supabase_url": "https://dowaixtorrqffamavxoq.supabase.co",
+    "tables": {
+      "farmers": {
+        "exists": true,
+        "anon_read_allowed": true,
+        "record_count": 65,
+        "anon_read_code": 200
+      },
+      "farms": {
+        "exists": true,
+        "anon_read_allowed": true,
+        "record_count": 9,
+        "anon_read_code": 200
+      },
+      "app_state": {
+        "exists": true,
+        "anon_read_allowed": true,
+        "record_count": 0,
+        "anon_read_code": 200
+      },
+      "admin_sessions": {
+        "exists": true,
+        "anon_read_allowed": true,
+        "record_count": 0,
+        "anon_read_code": 200
+      },
+      "user_sessions": {
+        "exists": true,
+        "anon_read_allowed": true,
+        "record_count": 0,
+        "anon_read_code": 200
+      },
+      "admin_market_rates": {
+        "exists": false,
+        "detail": "Table does not exist (404)",
+        "code": 404
+      },
+      "buyers": {
+        "exists": false,
+        "detail": "Table does not exist (404)",
+        "code": 404
+      },
+      "buyer_listings": {
+        "exists": false,
+        "detail": "Table does not exist (404)",
+        "code": 404
+      },
+      "buyer_orders": {
+        "exists": false,
+        "detail": "Table does not exist (404)",
+        "code": 404
+      }
+    },
+    "anonymous_insert_test": {
+      "vulnerability": "HIGH",
+      "allowed": true,
+      "code": 201,
+      "detail": "Anonymous client was able to insert a record into public.farmers!"
+    }
+  }
+}

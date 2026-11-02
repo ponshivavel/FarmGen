@@ -36,28 +36,28 @@ export const MarketOverview: React.FC<MarketOverviewProps> = ({ data, onNavigate
       case 'SELL':
         return {
           bg: 'bg-emerald-100 text-emerald-900 border-emerald-300',
-          dot: '🟢',
+          dotColor: 'bg-emerald-500',
           label: 'SELL NOW',
           icon: <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />,
         };
       case 'HOLD':
         return {
           bg: 'bg-blue-100 text-blue-900 border-blue-300',
-          dot: '🔵',
+          dotColor: 'bg-blue-500',
           label: 'HOLD / WAIT',
           icon: <ShieldCheck className="w-3.5 h-3.5 text-blue-700" />,
         };
       case 'MONITOR':
         return {
           bg: 'bg-amber-100 text-amber-900 border-amber-300',
-          dot: '🟡',
+          dotColor: 'bg-amber-500',
           label: 'MONITOR',
           icon: <ShieldCheck className="w-3.5 h-3.5 text-amber-700" />,
         };
       default:
         return {
           bg: 'bg-slate-100 text-slate-700 border-slate-300',
-          dot: '⚪',
+          dotColor: 'bg-slate-400',
           label: 'INSUFFICIENT DATA',
           icon: <HelpCircle className="w-3.5 h-3.5 text-slate-500" />,
         };
@@ -78,7 +78,7 @@ export const MarketOverview: React.FC<MarketOverviewProps> = ({ data, onNavigate
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xl">📈</span>
+              <TrendingUp className="w-5 h-5 text-emerald-600 shrink-0" />
               <h3 className="text-lg font-bold text-slate-900 tracking-tight">Market Overview</h3>
               <span
                 className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold border ${
@@ -109,7 +109,7 @@ export const MarketOverview: React.FC<MarketOverviewProps> = ({ data, onNavigate
               id="market-recommendation-badge"
               className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shadow-2xs ${badge.bg}`}
             >
-              <span>{badge.dot}</span>
+              <span className={`w-2 h-2 rounded-full ${badge.dotColor}`} />
               <span>{badge.label}</span>
             </span>
           </div>

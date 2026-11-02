@@ -83,10 +83,10 @@ export const FertilizerRecommendationPage: React.FC<Props> = ({ currentFarm }) =
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 flex items-center gap-2">
             <Sprout className="w-8 h-8 text-emerald-600" />
-            Fertilizer Recommendation Engine
+            Fertilizer Advice
           </h1>
           <p className="text-sm text-slate-600 mt-1 max-w-3xl">
-            Stage-specific N-P-K nutrient balancing, commercial fertilizer bag calculations, and precision fertigation schedules for sustainable crop yields.
+            Recommended fertilizer doses, timing, and application guidance for your crop and soil.
           </p>
         </div>
 
@@ -193,7 +193,7 @@ export const FertilizerRecommendationPage: React.FC<Props> = ({ currentFarm }) =
             <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
               <span className="text-[11px] font-medium text-slate-500 block">Application Method</span>
               <span className="text-sm font-bold text-slate-800 block mt-0.5 truncate">
-                {recommendation.isFertigation ? '💧 Drip Fertigation' : '🌱 Soil Placement'}
+                {recommendation.isFertigation ? 'Drip Fertigation' : 'Soil Placement'}
               </span>
               <span className="text-[11px] text-slate-500">
                 {recommendation.isFertigation ? 'Water-Soluble' : 'Granular'}
@@ -452,7 +452,7 @@ export const FertilizerRecommendationPage: React.FC<Props> = ({ currentFarm }) =
             >
               <div className="flex items-center gap-2 text-sm font-semibold text-slate-800">
                 <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
-                <span>Transparent Nutrient Balance Calculations & Provenance</span>
+                <span>More Details (Nutrient Balance Calculations &amp; Science)</span>
               </div>
               {showFormulaDetails ? (
                 <ChevronUp className="w-4 h-4 text-slate-500" />

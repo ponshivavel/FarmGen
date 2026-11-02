@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, ArrowRight, MessageSquareCode, ShieldAlert, CheckCircle2 } from 'lucide-react';
+import { Sparkles, ArrowRight, MessageSquareCode, ShieldAlert, CheckCircle2, Bot, Cpu, Sprout, CloudSun, Droplets } from 'lucide-react';
 import { FarmActionRecommendation } from '../../types/farm';
 
 interface TodayActionCardProps {
@@ -21,7 +21,11 @@ export const TodayActionCard: React.FC<TodayActionCardProps> = ({ action, onNavi
         {/* Top Header Badge */}
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-emerald-800/50">
           <div className="flex items-center gap-2.5">
-            <span className="text-2xl">{action.aiStatus === 'REAL_GEMINI' ? '🤖' : '⚙️'}</span>
+            {action.aiStatus === 'REAL_GEMINI' ? (
+              <Bot className="w-7 h-7 text-emerald-300 shrink-0" />
+            ) : (
+              <Cpu className="w-7 h-7 text-slate-300 shrink-0" />
+            )}
             <div>
               <h3 className="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
                 Today's Farm Action
@@ -90,7 +94,7 @@ export const TodayActionCard: React.FC<TodayActionCardProps> = ({ action, onNavi
               {/* Evidence 1 */}
               <div className="flex items-center justify-between p-2.5 rounded-lg bg-emerald-950/60 border border-emerald-800/40">
                 <div className="flex items-center gap-2.5">
-                  <span className="text-lg">🌱</span>
+                  <Sprout className="w-4 h-4 text-emerald-400 shrink-0" />
                   <div>
                     <div className="text-xs text-slate-300">Crop Health Index</div>
                     <div className="text-[11px] text-emerald-400 font-medium">Vegetation vigor stable</div>
@@ -104,7 +108,7 @@ export const TodayActionCard: React.FC<TodayActionCardProps> = ({ action, onNavi
               {/* Evidence 2 */}
               <div className="flex items-center justify-between p-2.5 rounded-lg bg-emerald-950/60 border border-emerald-800/40">
                 <div className="flex items-center gap-2.5">
-                  <span className="text-lg">🌦️</span>
+                  <CloudSun className="w-4 h-4 text-sky-400 shrink-0" />
                   <div>
                     <div className="text-xs text-slate-300">Rainfall Probability</div>
                     <div className="text-[11px] text-emerald-400 font-medium">Expected in &lt;24 hours</div>
@@ -118,7 +122,7 @@ export const TodayActionCard: React.FC<TodayActionCardProps> = ({ action, onNavi
               {/* Evidence 3 */}
               <div className="flex items-center justify-between p-2.5 rounded-lg bg-emerald-950/60 border border-emerald-800/40">
                 <div className="flex items-center gap-2.5">
-                  <span className="text-lg">💧</span>
+                  <Droplets className="w-4 h-4 text-cyan-400 shrink-0" />
                   <div>
                     <div className="text-xs text-slate-300">Estimated Water Stress</div>
                     <div className="text-[11px] text-emerald-400 font-medium">Canopy reflectance model</div>

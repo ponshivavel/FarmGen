@@ -35,7 +35,7 @@ export const CropHealthTrend: React.FC<CropHealthTrendProps> = ({ data, onNaviga
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xl">🌱</span>
+              <Sprout className="w-5 h-5 text-emerald-600 shrink-0" />
               <h3 className="text-lg font-bold text-slate-900 tracking-tight">
                 Crop Health Trend
               </h3>

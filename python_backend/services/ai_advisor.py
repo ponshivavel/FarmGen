@@ -9,10 +9,21 @@ from typing import Dict, Any, List, Optional, Tuple
 
 logger = logging.getLogger("farmgen.ai_advisor")
 
+# Ensure IPv4 resolution for external APIs (prevents blackholed IPv6 delays in container)
+_orig_getaddrinfo = socket.getaddrinfo
+
+def _getaddrinfo_prefer_ipv4(host, port, family=0, type=0, proto=0, flags=0):
+    if host and "googleapis.com" in str(host):
+        return _orig_getaddrinfo(host, port, socket.AF_INET, type, proto, flags)
+    return _orig_getaddrinfo(host, port, family, type, proto, flags)
+
+socket.getaddrinfo = _getaddrinfo_prefer_ipv4
+
 # Model configuration
 DEFAULT_GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+FALLBACK_GEMINI_MODEL = "gemini-3.1-flash-lite"
 GEMINI_API_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
-GEMINI_TIMEOUT_SECONDS = float(os.getenv("GEMINI_TIMEOUT_SECONDS", "8.0"))
+GEMINI_TIMEOUT_SECONDS = float(os.getenv("GEMINI_TIMEOUT_SECONDS", "10.0"))
 
 
 def check_ai_health() -> Dict[str, Any]:
@@ -119,26 +130,30 @@ def build_farmgen_context(
             data_sources.append("Sentinel-2 satellite analysis (Live Earth Engine)")
 
         ndvi = satellite.get("ndvi") or (satellite.get("indices", {}).get("ndvi") if isinstance(satellite.get("indices"), dict) else None)
-        ndwi = satellite.get("ndwi") or (satellite.get("indices", {}).get("ndwi") if isinstance(satellite.get("indices"), dict) else None)
+        ndmi = satellite.get("ndmi") or satellite.get("ndwi") or (satellite.get("indices", {}).get("ndmi") if isinstance(satellite.get("indices"), dict) else None) or (satellite.get("indices", {}).get("ndwi") if isinstance(satellite.get("indices"), dict) else None)
         cloud = satellite.get("cloudCoverPercent") or satellite.get("cloudCover")
         date = satellite.get("observationDate") or satellite.get("acquisitionDate") or satellite.get("date")
 
-        lines.append("\nSATELLITE VEGETATION OBSERVATION (Sentinel-2):")
+        lines.append("\nSATELLITE VEGETATION OBSERVATION (Sentinel-2 Level-2A):")
         if is_sat_demo:
             lines.append("- STATUS: DEMO / SYNTHETIC DATA")
         if ndvi is not None:
-            ndvi_str = f"{ndvi:.2f}" if isinstance(ndvi, float) else str(ndvi)
+            ndvi_val = ndvi.get("mean") if isinstance(ndvi, dict) else ndvi
+            ndvi_str = f"{ndvi_val:.2f}" if isinstance(ndvi_val, (int, float)) else str(ndvi_val)
             lines.append(f"- NDVI (Vegetation Vigor Index): {ndvi_str}")
-        if ndwi is not None:
-            ndwi_str = f"{ndwi:.2f}" if isinstance(ndwi, float) else str(ndwi)
-            lines.append(f"- NDWI (Canopy Water Status Index): {ndwi_str}")
+        if ndmi is not None:
+            ndmi_val = ndmi.get("mean") if isinstance(ndmi, dict) else ndmi
+            ndmi_str = f"{ndmi_val:.2f}" if isinstance(ndmi_val, (int, float)) else str(ndmi_val)
+            lines.append(f"- NDMI (Canopy Moisture Index): {ndmi_str} (formula: (B8 - B11)/(B8 + B11), B8 NIR 10m & B11 SWIR-1 20m)")
+            lines.append(f"- NDWI Alias: {ndmi_str} (retained for backward compatibility)")
         if cloud is not None:
             lines.append(f"- Scene Cloud Cover: {cloud}%")
         if date:
             lines.append(f"- Acquisition Date: {date}")
         lines.append(
-            "- CRITICAL NDWI NOTE: Sentinel-2 NDWI measures canopy reflectance water status. "
-            "It is NOT volumetric soil moisture percentage (e.g., NOT '60% soil moisture')."
+            "- CRITICAL NDMI/NDWI SCIENTIFIC RULE: Sentinel-2 NDMI measures canopy leaf water absorption. "
+            "It is NOT volumetric root-zone soil moisture percentage (e.g. NOT '60% soil moisture'). "
+            "Do NOT make definitive diagnoses of crop disease or severe water stress without recommending ground verification."
         )
     else:
         lines.append("\nSATELLITE: Unavailable or not provided.")
@@ -246,8 +261,6 @@ def generate_rule_based_fallback(
     q_lower = question.lower()
     crop_name = (farm.get("crop") if farm else None) or "your crop"
     sources = list(data_sources or [])
-    if "FarmGen Rule-Based Advisory Engine" not in sources:
-        sources.append("FarmGen Rule-Based Advisory Engine")
 
     key_factors: List[str] = []
     warnings: List[str] = []
@@ -338,34 +351,71 @@ def generate_rule_based_fallback(
                 "reasonNote": "Rule-based engine: Crop harvested.",
             }
 
-    # 1. NDWI and Soil Moisture Questions
-    if any(term in q_lower for term in ["soil moisture", "moisture percentage", "volumetric soil", "soil water percentage"]):
-        answer = (
-            "FarmGen currently does not have a calibrated soil-moisture percentage from the satellite data. "
-            "Sentinel-2 NDWI is being used as a canopy water-status indicator. "
-            "A field soil-moisture sensor or calibrated model would be needed for volumetric soil moisture."
-        )
-        summary = "Satellite NDWI indicates vegetative canopy water status, not calibrated soil moisture percentage."
+    is_tamil = any("\u0B80" <= c <= "\u0BFF" for c in question)
+    is_hindi = any("\u0900" <= c <= "\u097F" for c in question)
+
+    # 1. NDMI, NDWI, and Soil Moisture Questions
+    if any(term in q_lower for term in ["soil moisture", "moisture percentage", "volumetric soil", "soil water percentage", "மண் ஈரப்பதம்", "मृदा नमी", "मिट्टी की नमी"]):
+        if is_tamil:
+            answer = (
+                "பார்ம்ஜெனில் தற்போது செயற்கைக்கோள் தரவிலிருந்து அளவீடு செய்யப்பட்ட மண் ஈரப்பத சதவீதம் இல்லை. "
+                "சென்டினல்-2 NDMI (கனோபி நீர் நிலை காட்டி) பயிர் இலைகளின் ஈரப்பதத்தை அளவிட பயன்படுகிறது. "
+                "மண்ணின் உண்மையான ஈரப்பதத்தை அறிய வயல் சென்சார் அல்லது நேரடி பரிசோதனை தேவை."
+            )
+            summary = "செயற்கைக்கோள் NDMI பயிர் இலைகளின் ஈரப்பதத்தைக் குறிக்கிறது, நேரடி மண் ஈரப்பதம் அல்ல."
+        elif is_hindi:
+            answer = (
+                "फार्मजेन में वर्तमान में उपग्रह डेटा से प्रत्यक्ष मृदा नमी प्रतिशत उपलब्ध नहीं है। "
+                "सेंटिनल-2 NDMI का उपयोग पौधों की कैनोपी जल स्थिति के संकेतक के रूप में किया जा रहा है। "
+                "सटीक मिट्टी की नमी के लिए फील्ड सेंसर या प्रत्यक्ष जांच आवश्यक है।"
+            )
+            summary = "उपग्रह NDMI पौधों की पत्तियों की नमी दर्शाता है, प्रत्यक्ष मृदा नमी प्रतिशत नहीं।"
+        else:
+            answer = (
+                "FarmGen currently does not have a calibrated soil-moisture percentage from the satellite data. "
+                "Sentinel-2 NDMI (with backward-compatible NDWI alias) is being used as a canopy water-status indicator. "
+                "A field soil-moisture sensor or calibrated model would be needed for volumetric soil moisture."
+            )
+            summary = "Satellite NDWI/NDMI indicates vegetative canopy water status, not calibrated soil moisture percentage."
         key_factors = [
-            "NDWI is derived from optical satellite reflectance (NIR and SWIR bands).",
+            "NDMI is derived from Sentinel-2 optical bands (B8 NIR 10m and B11 SWIR-1 20m).",
             "Direct volumetric soil moisture requires field TDR/capacitance probes or physical sampling.",
         ]
         warnings.append("Do not interpret satellite canopy water index as direct root-zone soil moisture percentage.")
 
-    elif "ndwi" in q_lower:
-        ndwi_val = None
+    elif any(term in q_lower for term in ["ndmi", "ndwi", "canopy moisture", "ஈரப்பத குறியீடு", "नमी सूचकांक"]):
+        ndmi_val = None
         if satellite:
-            ndwi_val = satellite.get("ndwi") or (satellite.get("indices", {}).get("ndwi") if isinstance(satellite.get("indices"), dict) else None)
-        val_str = f" ({ndwi_val:.2f})" if isinstance(ndwi_val, float) else ""
-        answer = (
-            f"NDWI (Normalized Difference Water Index){val_str} is a satellite-derived indicator that reflects "
-            f"the moisture content and water thickness of the plant canopy. "
-            f"Positive values indicate adequate hydration in the vegetative canopy, while declining values signal plant water stress. "
-            f"Note that NDWI reflects leaf and canopy water status, not volumetric soil moisture percentage."
-        )
-        summary = "NDWI measures vegetative canopy water status from satellite optical imagery."
+            ndmi_val = satellite.get("ndmi") or satellite.get("ndwi") or (satellite.get("indices", {}).get("ndmi") if isinstance(satellite.get("indices"), dict) else None) or (satellite.get("indices", {}).get("ndwi") if isinstance(satellite.get("indices"), dict) else None)
+            if isinstance(ndmi_val, dict):
+                ndmi_val = ndmi_val.get("mean")
+        val_str = f" ({ndmi_val:.2f})" if isinstance(ndmi_val, (int, float)) else ""
+        if is_tamil:
+            answer = (
+                f"NDMI (இயல்பாக்கப்பட்ட வேறுபாடு ஈரப்பதக் குறியீடு){val_str} என்பது சென்டினல்-2 செயற்கைக்கோள் மூலம் "
+                f"பயிர் இலைகளின் நீர் உள்ளடக்கத்தை அளவிடும் குறியீடாகும் (சூத்திரம்: (B8 - B11) / (B8 + B11)). "
+                f"நேர்மறை மதிப்புகள் நல்ல ஈரப்பதத்தையும், குறைந்த மதிப்புகள் நீர் பற்றாக்குறையையும் குறிக்கின்றன. "
+                f"இது பயிர் இலையின் ஈரப்பதம் மட்டுமே; நேரடி மண் ஈரப்பதம் அல்ல."
+            )
+            summary = "NDMI செயற்கைக்கோள் மூலம் பயிர் இலையின் ஈரப்பதத்தை அளவிடுகிறது."
+        elif is_hindi:
+            answer = (
+                f"NDMI (सामान्यीकृत अंतर नमी सूचकांक){val_str} सेंटिनल-2 उपग्रह से प्राप्त सूचकांक है जो "
+                f"पौधों की पत्तियों में जल की मात्रा को दर्शाता है (सूत्र: (B8 - B11) / (B8 + B11))। "
+                f"सकारात्मक मान पर्याप्त नमी का संकेत देते हैं। यह प्रत्यक्ष मिट्टी की नमी नहीं है।"
+            )
+            summary = "NDMI उपग्रह द्वारा पौधों की पत्तियों की नमी का मापन करता है।"
+        else:
+            answer = (
+                f"NDMI (Normalized Difference Moisture Index){val_str} is a satellite-derived indicator that reflects "
+                f"the moisture content and water thickness of the plant canopy, calculated as (B8 - B11) / (B8 + B11) "
+                f"using Sentinel-2 B8 (NIR 10m) and B11 (SWIR-1 20m). Positive values indicate adequate hydration in the vegetative canopy, "
+                f"while declining values signal potential water stress. FarmGen maintains NDWI as a backward-compatible alias. "
+                f"Note that NDMI reflects leaf and canopy water status, not volumetric soil moisture percentage."
+            )
+            summary = "NDMI measures vegetative canopy water status from satellite optical imagery."
         key_factors = [
-            "Derived from Sentinel-2 optical bands (B8 NIR and B11 SWIR).",
+            "Formula: (B8 - B11) / (B8 + B11) using Sentinel-2 B8 (NIR 10m) and B11 (SWIR-1 20m).",
             "Reflects canopy leaf hydration rather than physical soil moisture.",
         ]
 
@@ -503,8 +553,7 @@ def generate_rule_based_fallback(
         summary = f"Overall farm condition for {crop_name} is operating within normal parameters."
         key_factors.append("Integrated synthesis across weather, satellite, and agronomic engines.")
 
-    warnings.append(reason_note)
-
+    # Agronomic warnings are preserved; technical system fallback reasons are kept internal
     return {
         "status": "ok",
         "answer": answer,
@@ -514,56 +563,102 @@ def generate_rule_based_fallback(
         "warnings": warnings,
         "isDemo": is_demo,
         "aiStatus": "FALLBACK",
+        "reasonNote": reason_note,
     }
 
 
 def call_gemini_generate_content(prompt: str, api_key: str, model_name: str = DEFAULT_GEMINI_MODEL) -> str:
     """
-    Directly calls the Gemini API via standard library urllib with strict timeout.
-    No third-party SDK dependencies required. Never logs the API key.
+    Directly calls the Gemini API via standard library urllib with IPv4 preference and strict timeout.
+    Automatically fails over to FALLBACK_GEMINI_MODEL (gemini-3.1-flash-lite) if the primary model
+    encounters a 503 high demand spike, 429 rate limit, or timeout.
+    Never logs the API key.
     """
-    url = f"{GEMINI_API_BASE_URL}/{model_name}:generateContent?key={api_key}"
-    payload = {
-        "contents": [
-            {
-                "parts": [
-                    {"text": prompt}
-                ]
-            }
-        ],
-        "generationConfig": {
-            "temperature": 0.2,
-            "topP": 0.9,
-            "maxOutputTokens": 1024,
-            "responseMimeType": "application/json",
-            "thinkingConfig": {
-                "thinkingBudget": 0
+    candidate_models = [model_name]
+    if FALLBACK_GEMINI_MODEL not in candidate_models:
+        candidate_models.append(FALLBACK_GEMINI_MODEL)
+
+    last_error: Optional[Exception] = None
+
+    for candidate_model in candidate_models:
+        url = f"{GEMINI_API_BASE_URL}/{candidate_model}:generateContent?key={api_key}"
+        payload = {
+            "contents": [
+                {
+                    "parts": [
+                        {"text": prompt}
+                    ]
+                }
+            ],
+            "generationConfig": {
+                "temperature": 0.2,
+                "topP": 0.9,
+                "maxOutputTokens": 1024,
+                "responseMimeType": "application/json",
             },
-        },
-    }
+        }
 
-    req_data = json.dumps(payload).encode("utf-8")
-    req = urllib.request.Request(
-        url,
-        data=req_data,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
+        req_data = json.dumps(payload).encode("utf-8")
+        req = urllib.request.Request(
+            url,
+            data=req_data,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
 
-    with urllib.request.urlopen(req, timeout=GEMINI_TIMEOUT_SECONDS) as response:
-        if response.status != 200:
-            raise urllib.error.HTTPError(
-                url, response.status, f"HTTP Error {response.status}", response.headers, None
-            )
-        raw_body = response.read().decode("utf-8")
-        parsed = json.loads(raw_body)
-        candidates = parsed.get("candidates", [])
-        if not candidates:
-            raise ValueError("Empty candidate list returned by Gemini API")
-        parts = candidates[0].get("content", {}).get("parts", [])
-        if not parts:
-            raise ValueError("No content parts in Gemini API response")
-        return parts[0].get("text", "")
+        try:
+            cur_timeout = min(GEMINI_TIMEOUT_SECONDS, 4.0) if candidate_model != candidate_models[-1] else GEMINI_TIMEOUT_SECONDS
+            with urllib.request.urlopen(req, timeout=cur_timeout) as response:
+                if response.status != 200:
+                    raise urllib.error.HTTPError(
+                        url, response.status, f"HTTP Error {response.status}", response.headers, None
+                    )
+                raw_body = response.read().decode("utf-8")
+                parsed = json.loads(raw_body)
+                candidates = parsed.get("candidates", [])
+                if not candidates:
+                    raise ValueError(f"Empty candidate list returned by {candidate_model}")
+                parts = candidates[0].get("content", {}).get("parts", [])
+                if not parts:
+                    raise ValueError(f"No content parts in {candidate_model} response")
+                return parts[0].get("text", "")
+        except urllib.error.HTTPError as e:
+            last_error = e
+            # If 503 (high demand) or 429 (rate limit) or 404 (unavailable), try the next candidate model
+            if e.code in (503, 429, 404, 500) and candidate_model != candidate_models[-1]:
+                logger.warning(
+                    "Gemini model %s returned HTTP %s. Falling back to %s.",
+                    candidate_model,
+                    e.code,
+                    candidate_models[-1],
+                )
+                continue
+            raise
+        except (socket.timeout, TimeoutError) as e:
+            last_error = e
+            if candidate_model != candidate_models[-1]:
+                logger.warning(
+                    "Gemini model %s timed out. Falling back to %s.",
+                    candidate_model,
+                    candidate_models[-1],
+                )
+                continue
+            raise
+        except Exception as e:
+            last_error = e
+            if candidate_model != candidate_models[-1]:
+                logger.warning(
+                    "Gemini model %s error (%s). Falling back to %s.",
+                    candidate_model,
+                    e,
+                    candidate_models[-1],
+                )
+                continue
+            raise
+
+    if last_error:
+        raise last_error
+    raise RuntimeError("Failed to generate content from Gemini API")
 
 
 def parse_gemini_json_response(raw_text: str) -> Optional[Dict[str, Any]]:
@@ -652,21 +747,25 @@ def get_ai_advisory(payload: Dict[str, Any]) -> Dict[str, Any]:
         "decision-support assistant for farmers.\n\n"
         "STRICT SAFETY & DATA FIDELITY RULES:\n"
         "1. You are explaining existing FarmGen decision-support outputs. Do NOT invent new measurements, weather, "
-        "soil moisture percentages, NDVI/NDWI values, market prices, fertilizer doses, or irrigation volumes.\n"
+        "soil moisture percentages, NDVI/NDMI values, market prices, fertilizer doses, or irrigation volumes.\n"
         "2. All numerical facts MUST come directly from the FarmGen context provided below. If information is missing, "
         "clearly state that it is unavailable.\n"
-        "3. CRITICAL NDWI SAFETY: Sentinel-2 NDWI is a satellite-derived canopy vegetation water-status indicator. "
+        "3. CRITICAL NDMI & CANOPY WATER SAFETY: Sentinel-2 NDMI (Normalized Difference Moisture Index, calculated from "
+        "B8 NIR 10m and B11 SWIR-1 20m; formula (B8 - B11)/(B8 + B11)) is a satellite canopy leaf hydration indicator. "
         "It is NOT volumetric soil moisture percentage (do NOT claim '60% soil moisture' or similar). "
         "If asked about soil moisture percentage, explain that FarmGen does not have calibrated volumetric soil moisture "
-        "from satellite data; Sentinel-2 NDWI is used as a canopy water-status indicator, and a field soil sensor or calibrated "
-        "model would be required for volumetric soil moisture.\n"
-        "4. IRRIGATION INTEGRITY: Never contradict FarmGen's deterministic recommendation. If FarmGen says MONITOR, explain why "
+        "from satellite data; Sentinel-2 NDMI is used as a canopy water-status indicator, and a field soil sensor or calibrated "
+        "model is needed for volumetric root-zone soil moisture.\n"
+        "4. AVOID DEFINITIVE DIAGNOSES: Satellite reflectance variations alone do not prove fungal disease or root rot. "
+        "Always recommend in-field visual scouting and soil inspection before taking chemical action.\n"
+        "5. IRRIGATION INTEGRITY: Never contradict FarmGen's deterministic recommendation. If FarmGen says MONITOR, explain why "
         "and do NOT tell the farmer to irrigate immediately. If FarmGen says IRRIGATE, do not change the calculated water volume.\n"
-        "5. FERTILIZER INTEGRITY: Respect the calculated fertilizer schedule. If no soil test is provided, state that the recommendation "
+        "6. FERTILIZER INTEGRITY: Respect the calculated fertilizer schedule. If no soil test is provided, state that the recommendation "
         "uses the baseline regional agronomic profile.\n"
-        "6. MARKET INTEGRITY: Do not promise guaranteed profits or guarantee that prices will increase tomorrow. Use prudent decision language.\n"
-        "7. DATA TRANSPARENCY: If satellite or market data is marked as DEMO, explicitly acknowledge that FarmGen is currently using demo data.\n"
-        "8. INFORMATIONAL ONLY: FarmGen AI Advisor is an informational decision-support aid. The farmer remains responsible for all field operations.\n\n"
+        "7. MARKET INTEGRITY: Do not promise guaranteed profits or guarantee that prices will increase tomorrow. Use prudent decision language.\n"
+        "8. DATA TRANSPARENCY: If satellite or weather data is marked as DEMO, SYNTHETIC, or UNVERIFIED, explicitly inform the farmer.\n"
+        "9. MULTILINGUAL RESPONSE RULE: Respond in the same language as the farmer's question. If asked in Tamil (தமிழ்), reply in fluent, natural Tamil. If asked in Hindi (हिन्दी), reply in fluent, natural Hindi. If asked in English, reply in English.\n"
+        "10. INFORMATIONAL ONLY: FarmGen AI Advisor is an informational decision-support aid. The farmer remains responsible for all field operations.\n\n"
         "RESPONSE FORMAT:\n"
         "You must respond ONLY with a valid JSON object adhering to this structure:\n"
         "{\n"
@@ -703,15 +802,15 @@ def get_ai_advisory(payload: Dict[str, Any]) -> Dict[str, Any]:
         if "AI Explanation (Gemini)" not in resp_sources:
             resp_sources.append("AI Explanation (Gemini)")
 
-        # Additional safety check for NDWI / soil moisture in Gemini response
+        # Additional safety check for NDMI / NDWI / soil moisture in Gemini response
         answer_text = str(parsed.get("answer", ""))
         q_lower = question.lower()
-        if "soil moisture" in q_lower and ("%" in answer_text or "percent" in answer_text):
-            # Enforce the strict NDWI mandate if Gemini slipped an invented percentage
+        if ("soil moisture" in q_lower or "மண் ஈரப்பதம்" in question or "मृदा नमी" in question) and ("%" in answer_text or "percent" in answer_text):
+            # Enforce the strict NDMI mandate if Gemini slipped an invented percentage
             if not any(phrase in answer_text.lower() for phrase in ["calibrated", "field sensor", "canopy water"]):
                 answer_text = (
                     "FarmGen currently does not have a calibrated soil-moisture percentage from the satellite data. "
-                    "Sentinel-2 NDWI is being used as a canopy water-status indicator. "
+                    "Sentinel-2 NDMI is being used as a canopy water-status indicator. "
                     "A field soil-moisture sensor or calibrated model would be needed for volumetric soil moisture."
                 )
 
@@ -810,11 +909,11 @@ def get_daily_summary(payload: Dict[str, Any]) -> Dict[str, Any]:
         market_status = "Crop-specific mandi intelligence paused. Select a crop to view prices."
         summary_text = (
             f"TODAY'S FARM SUMMARY (PRE-PLANTING / FALLOW)\n\n"
-            f"🌱 Field Status:\n{crop_status_desc}\n\n"
-            f"💧 Irrigation:\n{water_status}\n\n"
-            f"🌦️ Weather:\n{weather_status}\n\n"
-            f"📈 Market:\n{market_status}\n\n"
-            f"⚠️ Note:\nField has no active crop. Prepare land, conduct soil tests, and ensure organic manuring."
+            f"Field Status:\n{crop_status_desc}\n\n"
+            f"Irrigation:\n{water_status}\n\n"
+            f"Weather:\n{weather_status}\n\n"
+            f"Market:\n{market_status}\n\n"
+            f"Note:\nField has no active crop. Prepare land, conduct soil tests, and ensure organic manuring."
         )
         return {
             "status": "ok",
@@ -834,11 +933,11 @@ def get_daily_summary(payload: Dict[str, Any]) -> Dict[str, Any]:
         market_status = "Active crop selling recommendations paused. Historical APMC mandi trends archived."
         summary_text = (
             f"TODAY'S FARM SUMMARY (POST-HARVEST)\n\n"
-            f"🌱 Field Status:\n{crop_status_desc}\n\n"
-            f"💧 Irrigation:\n{water_status}\n\n"
-            f"🌦️ Weather:\n{weather_status}\n\n"
-            f"📈 Market:\n{market_status}\n\n"
-            f"⚠️ Note:\nCrop has been harvested. In-season chemical fertilizer and irrigation recommendations are disabled."
+            f"Field Status:\n{crop_status_desc}\n\n"
+            f"Irrigation:\n{water_status}\n\n"
+            f"Weather:\n{weather_status}\n\n"
+            f"Market:\n{market_status}\n\n"
+            f"Note:\nCrop has been harvested. In-season chemical fertilizer and irrigation recommendations are disabled."
         )
         return {
             "status": "ok",
@@ -890,11 +989,11 @@ def get_daily_summary(payload: Dict[str, Any]) -> Dict[str, Any]:
     # Full summary text
     summary_text = (
         f"TODAY'S FARM SUMMARY\n\n"
-        f"🌱 Crop:\n{crop_status}\n\n"
-        f"💧 Water:\n{water_status}\n\n"
-        f"🌦️ Weather:\n{weather_status}\n\n"
-        f"📈 Market:\n{market_status}\n\n"
-        f"⚠️ Note:\nSatellite NDWI is a canopy water-status indicator and is not direct soil moisture."
+        f"Crop:\n{crop_status}\n\n"
+        f"Water:\n{water_status}\n\n"
+        f"Weather:\n{weather_status}\n\n"
+        f"Market:\n{market_status}\n\n"
+        f"Note:\nSatellite NDWI is a canopy water-status indicator and is not direct soil moisture."
     )
 
     is_demo = bool(

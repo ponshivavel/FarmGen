@@ -11,6 +11,9 @@ import {
   MapPin,
   Satellite,
   Info,
+  Sprout,
+  CloudSun,
+  AlertTriangle,
 } from 'lucide-react';
 import { SummaryCardData } from '../../types/farm';
 import { CurrentWeather } from '../../types/weather';
@@ -53,7 +56,6 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({
   const displayRainProb = currentWeather ? currentWeather.rainProbability : data.weather.rainProbability;
   const displayHumidity = currentWeather ? currentWeather.humidityPercent : data.weather.humidity;
   const displayWind = currentWeather ? currentWeather.windSpeedKmh : 12;
-  const displayEmoji = currentWeather ? currentWeather.emoji : '🌦️';
   const displayLocation = locationName || 'Karur, Tamil Nadu';
   const displayUpdated = currentWeather?.updatedAtFormatted || 'Latest available';
 
@@ -101,7 +103,7 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({
                 <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
                   Crop Health
                 </span>
-                <span className="text-base">🛰️</span>
+                <Satellite className="w-4 h-4 text-slate-400" />
               </div>
               <p className="text-xs text-slate-600 mt-2 font-medium">
                 Add your farm to start satellite analysis.
@@ -124,7 +126,7 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({
                 Crop Health
               </span>
               <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-sm">
-                🛰️
+                <Satellite className="w-4 h-4 text-emerald-700 animate-pulse" />
               </div>
             </div>
             <div className="mt-2">
@@ -192,8 +194,8 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({
                   {isSatLive ? 'Live Sentinel-2' : 'Demo Satellite'}
                 </span>
               </div>
-              <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-base">
-                🌱
+              <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                <Sprout className="w-5 h-5 text-emerald-700" />
               </div>
             </div>
 
@@ -283,8 +285,8 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({
                   <HelpCircle className="w-3 h-3" />
                 </span>
               </div>
-              <div className="w-8 h-8 rounded-xl bg-cyan-50 text-cyan-700 flex items-center justify-center text-base">
-                💧
+              <div className="w-8 h-8 rounded-xl bg-cyan-50 text-cyan-700 flex items-center justify-center">
+                <Droplets className="w-5 h-5 text-cyan-700" />
               </div>
             </div>
 
@@ -328,7 +330,7 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({
                 <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
                   Today's Weather
                 </span>
-                <span className="text-base">📍</span>
+                <MapPin className="w-4 h-4 text-slate-400" />
               </div>
               <p className="text-xs text-slate-600 mt-2 font-medium">
                 Add your farm to see local weather.
@@ -364,7 +366,7 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({
                 <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
                   Today's Weather
                 </span>
-                <span className="text-base">⚠️</span>
+                <AlertTriangle className="w-4 h-4 text-amber-500" />
               </div>
               <p className="text-xs text-rose-700 font-medium mt-2">
                 Weather data is temporarily unavailable.
@@ -389,8 +391,8 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
                 Today's Weather
               </span>
-              <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center text-base">
-                {displayEmoji}
+              <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
+                <CloudSun className="w-5 h-5 text-amber-600" />
               </div>
             </div>
 

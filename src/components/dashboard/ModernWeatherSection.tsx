@@ -7,6 +7,10 @@ import {
   CloudRain,
   Sun,
   Calendar,
+  AlertTriangle,
+  Radio,
+  CheckCircle2,
+  Clock,
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { FarmWeatherData, DailyForecastDay } from '../../types/weather';
@@ -22,6 +26,17 @@ export const ModernWeatherSection: React.FC<ModernWeatherSectionProps> = ({
 }) => {
   const { t } = useLanguage();
 
+  const isLive = Boolean(weather?.isLive && (weather as any)?.sourceStatus !== 'DEMO_DATA');
+  const isCached = Boolean((weather as any)?.isCached);
+  const isBenchmark = Boolean(
+    !weather ||
+      !weather.isLive ||
+      (weather as any)?.isDemo ||
+      (weather as any)?.sourceStatus === 'DEMO_DATA' ||
+      (weather as any)?.sourceStatus === 'UNAVAILABLE' ||
+      (weather as any)?.available === false
+  );
+
   const current = weather?.current;
   const currentTemp = current?.temperatureC ?? (weather as any)?.temperature ?? 30;
   const currentHumidity = current?.humidityPercent ?? (weather as any)?.humidity ?? 65;
@@ -31,6 +46,16 @@ export const ModernWeatherSection: React.FC<ModernWeatherSectionProps> = ({
     (weather as any)?.rainProbability ??
     weather?.forecast?.[0]?.rainProb ??
     25;
+
+  const timestampDisplay =
+    current?.updatedAtFormatted ||
+    (weather?.fetchedAt
+      ? new Date(weather.fetchedAt).toLocaleTimeString('en-US', {
+          hour: 'numeric',
+          minute: '2-digit',
+          hour12: true,
+        })
+      : null);
 
   // Forecast days from Open-Meteo
   const rawForecast = weather?.forecast || [];
@@ -87,33 +112,70 @@ export const ModernWeatherSection: React.FC<ModernWeatherSectionProps> = ({
       id="modern-weather-section"
       className={`bg-white rounded-3xl border border-slate-200/90 shadow-2xs p-5 sm:p-6 ${className}`}
     >
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
+      {/* Header with Source Status & Timestamp */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <h3 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
               {t('todayWeather')}
             </h3>
-            <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200/70">
-              {t('liveOpenMeteo')}
-            </span>
+
+            {/* Weather Feed Quality Badge */}
+            {isLive ? (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                Live Station Feed
+              </span>
+            ) : isCached ? (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
+                <Clock className="w-3 h-3 text-sky-500" />
+                Cached (15m)
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-300">
+                <AlertTriangle className="w-3 h-3 text-amber-600" />
+                Regional Benchmark / Estimated
+              </span>
+            )}
           </div>
           <p className="text-xs text-slate-500 mt-0.5">
-            Real-time agro-meteorological forecast for crop planning
+            Agro-meteorological forecast for crop water budgeting and field operations
           </p>
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-slate-500">
-          <Calendar className="w-3.5 h-3.5 text-slate-400" />
-          <span>
-            {new Date().toLocaleDateString('en-GB', {
-              weekday: 'short',
-              day: 'numeric',
-              month: 'short',
-            })}
-          </span>
+        <div className="flex items-center gap-3 text-xs text-slate-500">
+          {timestampDisplay && (
+            <div className="flex items-center gap-1.5 text-slate-500 bg-slate-50 px-2.5 py-1 rounded-xl border border-slate-200/70">
+              <Clock className="w-3.5 h-3.5 text-slate-400" />
+              <span>{timestampDisplay}</span>
+            </div>
+          )}
+          <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-xl border border-slate-200/70">
+            <Calendar className="w-3.5 h-3.5 text-slate-400" />
+            <span>
+              {new Date().toLocaleDateString('en-GB', {
+                weekday: 'short',
+                day: 'numeric',
+                month: 'short',
+              })}
+            </span>
+          </div>
         </div>
       </div>
+
+      {/* Visible Fallback Banner when Live Station Feed is Unavailable */}
+      {isBenchmark && (
+        <div className="mt-3.5 p-3 rounded-2xl bg-amber-50/80 border border-amber-200 flex items-start gap-2.5 text-xs text-amber-900">
+          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <div>
+            <span className="font-bold">Offline / Benchmark Meteorological Estimates: </span>
+            <span>
+              Live Open-Meteo station observations are currently unreachable. Displaying regional historical baseline data.
+              Automated irrigation pump triggers and chemical spray recommendations are held pending on-farm verification.
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* Grid: Left Current Condition Highlights + Right Forecast Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 mt-4 items-center">

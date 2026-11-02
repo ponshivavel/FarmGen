@@ -1,8 +1,9 @@
 export interface UserSession {
   authenticated: boolean;
-  role?: 'FARMER' | 'ADMIN';
+  role?: 'FARMER' | 'ADMIN' | 'BUYER';
   username?: string;
   farmer?: any;
+  buyer?: any;
 }
 
 const AUTH_TOKEN_KEY = 'farmgen_auth_token';
@@ -35,14 +36,15 @@ export function clearAuthToken(): void {
 }
 
 /**
- * Log in as either Farmer or Admin.
+ * Log in as either Farmer, Buyer, or Admin.
  * Credential validation takes place strictly on Python backend.
  */
 export async function login(username: string, password: string): Promise<{
   success: boolean;
-  role?: 'FARMER' | 'ADMIN';
+  role?: 'FARMER' | 'ADMIN' | 'BUYER';
   token?: string;
   farmer?: any;
+  buyer?: any;
   error?: string;
 }> {
   try {
@@ -67,6 +69,7 @@ export async function login(username: string, password: string): Promise<{
         role: data.role,
         token: data.token,
         farmer: data.farmer,
+        buyer: data.buyer,
       };
     }
 

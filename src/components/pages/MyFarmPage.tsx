@@ -9,6 +9,7 @@ import {
   Sparkles,
   Info,
   RotateCcw,
+  X,
 } from 'lucide-react';
 import { FarmRecord } from '../../types/farm';
 import {
@@ -83,8 +84,13 @@ export const MyFarmPage: React.FC<MyFarmPageProps> = ({ onNavigate, onFarmUpdate
       setViewMode('view');
       setIsDrawing(false);
       setIsEditingBoundary(false);
-      setSaveSuccessMsg('✅ Farm saved successfully.');
+      setSaveSuccessMsg('Farm saved successfully.');
       onFarmUpdated?.(saved);
+      if (saved.farmerId) {
+        try {
+          localStorage.setItem(`farmgen_landmarks_completed_${saved.farmerId}`, 'true');
+        } catch (_) {}
+      }
 
       // Auto dismiss success message after 4s
       setTimeout(() => {
@@ -122,7 +128,7 @@ export const MyFarmPage: React.FC<MyFarmPageProps> = ({ onNavigate, onFarmUpdate
       setViewMode('view');
       setIsDrawing(false);
       setIsEditingBoundary(false);
-      setSaveSuccessMsg('✅ Reset back to Green Valley Farm demo.');
+      setSaveSuccessMsg('Reset back to Green Valley Farm demo.');
       onFarmUpdated?.(demo);
       setTimeout(() => setSaveSuccessMsg(null), 3000);
     } catch (err) {
@@ -149,7 +155,7 @@ export const MyFarmPage: React.FC<MyFarmPageProps> = ({ onNavigate, onFarmUpdate
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-2xl">🗺️</span>
+            <MapPin className="w-6 h-6 text-emerald-600 shrink-0" />
             <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
               My Farm
             </h1>
@@ -209,9 +215,9 @@ export const MyFarmPage: React.FC<MyFarmPageProps> = ({ onNavigate, onFarmUpdate
             <button
               type="button"
               onClick={() => setSaveSuccessMsg(null)}
-              className="text-emerald-700 hover:text-emerald-900 text-xs font-bold px-2 py-1"
+              className="text-emerald-700 hover:text-emerald-900 text-xs font-bold px-2 py-1 flex items-center justify-center"
             >
-              ✕
+              <X className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
@@ -313,7 +319,9 @@ export const MyFarmPage: React.FC<MyFarmPageProps> = ({ onNavigate, onFarmUpdate
             <div className="space-y-4">
               {!farm && boundary.length < 3 && (
                 <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-5 text-center space-y-2">
-                  <div className="text-3xl">🌱</div>
+                  <div className="w-10 h-10 rounded-2xl bg-emerald-100 flex items-center justify-center text-emerald-700 mx-auto">
+                    <Sprout className="w-5 h-5" />
+                  </div>
                   <h3 className="text-base font-bold text-emerald-950">
                     Add your first farm
                   </h3>
@@ -326,7 +334,7 @@ export const MyFarmPage: React.FC<MyFarmPageProps> = ({ onNavigate, onFarmUpdate
                     className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs shadow-xs transition-colors"
                   >
                     <Pencil className="w-3.5 h-3.5" />
-                    <span>✏️ Draw Field</span>
+                    <span>Draw Field</span>
                   </button>
                 </div>
               )}

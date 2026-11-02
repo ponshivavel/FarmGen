@@ -135,40 +135,45 @@ export const WaterZoneSummary: React.FC<WaterZoneSummaryProps> = ({
 
           <div className="flex flex-wrap items-center gap-1.5">
             {isNotPlanted || isHarvested ? (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-200/70 text-slate-700">
-                ⚪ {totalZones} Inactive / Unknown
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-200/70 text-slate-700">
+                <span className="w-2 h-2 rounded-full bg-slate-400 shrink-0" />
+                <span>{totalZones} Inactive / Unknown</span>
               </span>
             ) : (
               <>
                 <span
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold ${
+                  className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-semibold ${
                     highCount > 0
                       ? 'bg-rose-100 text-rose-800 border border-rose-200'
                       : 'bg-slate-100 text-slate-600'
                   }`}
                 >
-                  🔴 {highCount} High
+                  <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+                  <span>{highCount} High</span>
                 </span>
                 <span
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold ${
+                  className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-semibold ${
                     medCount > 0
                       ? 'bg-orange-100 text-orange-800 border border-orange-200'
                       : 'bg-slate-100 text-slate-600'
                   }`}
                 >
-                  🟠 {medCount} Medium
+                  <span className="w-2 h-2 rounded-full bg-orange-500 shrink-0" />
+                  <span>{medCount} Medium</span>
                 </span>
                 <span
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold ${
+                  className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-semibold ${
                     monCount > 0
                       ? 'bg-amber-100 text-amber-800 border border-amber-200'
                       : 'bg-slate-100 text-slate-600'
                   }`}
                 >
-                  🟡 {monCount} Monitor
+                  <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
+                  <span>{monCount} Monitor</span>
                 </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                  🟢 {lowCount} Low
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                  <span>{lowCount} Low</span>
                 </span>
               </>
             )}

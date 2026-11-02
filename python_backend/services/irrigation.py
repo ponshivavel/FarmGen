@@ -1,9 +1,18 @@
+import re
 import math
 import logging
 from datetime import datetime, timezone, timedelta
 from typing import Dict, Any, List, Optional
 
 logger = logging.getLogger("farmgen.irrigation")
+
+class UnknownCropError(ValueError):
+    """Raised when a crop cannot be resolved to any supported canonical crop."""
+    pass
+
+class UnknownStageError(ValueError):
+    """Raised when a growth stage cannot be resolved for a given crop."""
+    pass
 
 # Crop coefficients (Kc) by crop type and stage according to FAO-56 guidelines
 CROP_KC_TABLE: Dict[str, Dict[str, float]] = {
@@ -73,6 +82,235 @@ CROP_KC_TABLE: Dict[str, Dict[str, float]] = {
         "maturity": 0.75,
         "default": 0.95,
     },
+    "sugarcane": {
+        "initial": 0.40,
+        "vegetative": 0.80,
+        "grand growth": 1.25,
+        "flowering": 1.25,
+        "mid-season": 1.25,
+        "maturity": 0.75,
+        "default": 1.05,
+    },
+}
+
+# Explicit crop aliases mapping normalized variations to canonical CROP_KC_TABLE keys
+CROP_ALIASES: Dict[str, str] = {
+    "paddy": "paddy",
+    "rice": "paddy",
+    "paddy rice": "paddy",
+    "asian rice": "paddy",
+    "oryza sativa": "paddy",
+    "dhan": "paddy",
+    
+    "tomato": "tomato",
+    "tomatoes": "tomato",
+    "tamatar": "tomato",
+    "solanum lycopersicum": "tomato",
+    
+    "cotton": "cotton",
+    "kapas": "cotton",
+    "gossypium": "cotton",
+    "bt cotton": "cotton",
+    
+    "sugarcane": "sugarcane",
+    "sugar cane": "sugarcane",
+    "cane": "sugarcane",
+    "ganna": "sugarcane",
+    "saccharum officinarum": "sugarcane",
+    
+    "groundnut": "groundnut",
+    "ground nut": "groundnut",
+    "peanut": "groundnut",
+    "peanuts": "groundnut",
+    "moongphali": "groundnut",
+    "mungphali": "groundnut",
+    "arachis hypogaea": "groundnut",
+    
+    "maize": "maize",
+    "corn": "maize",
+    "sweet corn": "maize",
+    "sweetcorn": "maize",
+    "makka": "maize",
+    "makki": "maize",
+    "zea mays": "maize",
+    
+    "banana": "banana",
+    "bananas": "banana",
+    "plantain": "banana",
+    "kela": "banana",
+    "musa": "banana",
+    
+    "chilli": "chilli",
+    "chili": "chilli",
+    "chillies": "chilli",
+    "chilies": "chilli",
+    "pepper": "chilli",
+    "peppers": "chilli",
+    "hot pepper": "chilli",
+    "capsicum": "chilli",
+    "mirchi": "chilli",
+    "mirch": "chilli",
+    
+    "onion": "onion",
+    "onions": "onion",
+    "pyaz": "onion",
+    "pyaaz": "onion",
+    "allium cepa": "onion",
+}
+
+# Crop-specific growth stage synonyms: crop -> {normalized_synonym: canonical_stage_key}
+CROP_STAGE_SYNONYMS: Dict[str, Dict[str, str]] = {
+    "cotton": {
+        # Mid-season peak reproductive stage (FAO-56 Table 12: Kc mid = 1.20)
+        "boll development": "mid-season",
+        "boll formation": "mid-season",
+        "boll filling": "mid-season",
+        "boll set": "mid-season",
+        "boll setting": "mid-season",
+        # Vegetative / squaring
+        "squaring": "vegetative",
+        "square formation": "vegetative",
+        # Flowering
+        "peak bloom": "flowering",
+        "bloom": "flowering",
+        # Maturity / boll opening (Kc = 0.65)
+        "boll opening": "maturity",
+        "boll bursting": "maturity",
+        "bursting": "maturity",
+        "defoliation": "maturity",
+    },
+    "sugarcane": {
+        # Grand growth / stem elongation (Kc = 1.25)
+        "grand growth": "grand growth",
+        "stem elongation": "grand growth",
+        "cane elongation": "grand growth",
+        "boom stage": "grand growth",
+        # Tillering / formative (Kc = 0.80)
+        "tillering": "vegetative",
+        "early vegetative": "vegetative",
+        "tillering early vegetative": "vegetative",
+        "formative": "vegetative",
+        # Planting / basal (Kc = 0.40)
+        "basal planting": "initial",
+        "sett planting": "initial",
+        "sett placement": "initial",
+        "sprouting": "initial",
+        # Ripening (Kc = 0.75)
+        "ripening": "maturity",
+        "maturity ripening": "maturity",
+        "sugar accumulation": "maturity",
+    },
+    "paddy": {
+        "nursery": "initial",
+        "nursery transplant": "initial",
+        "transplant": "initial",
+        "transplanting": "initial",
+        "tillering": "vegetative",
+        "active tillering": "vegetative",
+        "vegetative tillering": "vegetative",
+        "panicle initiation": "flowering",
+        "panicle initiation flowering": "flowering",
+        "panicle initiation and flowering": "flowering",
+        "booting": "flowering",
+        "heading": "flowering",
+        "milking": "mid-season",
+        "dough": "mid-season",
+        "grain filling": "mid-season",
+        "grain filling maturity": "maturity",
+    },
+    "tomato": {
+        "seedling establishment": "initial",
+        "basal land prep": "initial",
+        "transplanting": "initial",
+        "flowering fruit setting": "flowering",
+        "flowering and fruit setting": "flowering",
+        "fruit setting": "flowering",
+        "fruit set": "flowering",
+        "fruit development": "mid-season",
+        "fruit enlargement": "mid-season",
+        "fruit maturation": "maturity",
+        "fruit maturation harvest": "maturity",
+    },
+    "maize": {
+        "knee high": "vegetative",
+        "whorl": "vegetative",
+        "tasseling": "flowering",
+        "silking": "flowering",
+        "tasseling silking": "flowering",
+        "tasseling and silking": "flowering",
+        "grain filling": "mid-season",
+        "blister": "mid-season",
+        "dough": "mid-season",
+        "dent": "mid-season",
+        "black layer": "maturity",
+    },
+    "groundnut": {
+        "pegging": "flowering",
+        "flowering pegging": "flowering",
+        "pod development": "mid-season",
+        "pod filling": "mid-season",
+        "pod formation": "mid-season",
+    },
+    "onion": {
+        "sets": "initial",
+        "bulb initiation": "flowering",
+        "bulb formation": "flowering",
+        "bulb development": "mid-season",
+        "bulb enlargement": "mid-season",
+        "neck fall": "maturity",
+        "curing": "maturity",
+    },
+    "banana": {
+        "sucker emergence": "initial",
+        "shooting": "flowering",
+        "bunch emergence": "flowering",
+        "bunch development": "mid-season",
+        "fruit filling": "mid-season",
+    },
+    "chilli": {
+        "fruit setting": "flowering",
+        "fruit set": "flowering",
+        "fruit development": "mid-season",
+        "picking": "maturity",
+    },
+}
+
+# Universal stage synonyms applicable across all crops
+UNIVERSAL_STAGE_SYNONYMS: Dict[str, str] = {
+    "initial": "initial",
+    "seedling": "initial",
+    "germination": "initial",
+    "emergence": "initial",
+    "establishment": "initial",
+    "basal": "initial",
+    "sowing": "initial",
+    "planting": "initial",
+    "transplant": "initial",
+    "transplanting": "initial",
+    
+    "vegetative": "vegetative",
+    "vegetative growth": "vegetative",
+    "early vegetative": "vegetative",
+    "branching": "vegetative",
+    "foliar": "vegetative",
+    "foliar growth": "vegetative",
+    
+    "flowering": "flowering",
+    "bloom": "flowering",
+    "anthesis": "flowering",
+    
+    "mid season": "mid-season",
+    "midseason": "mid-season",
+    "peak season": "mid-season",
+    
+    "maturity": "maturity",
+    "maturation": "maturity",
+    "ripening": "maturity",
+    "harvest": "maturity",
+    "harvesting": "maturity",
+    "senescence": "maturity",
+    "late": "maturity",
+    "late season": "maturity",
 }
 
 # Crop growth stage duration benchmarks in days (for sowing date auto-stage estimation)
@@ -95,6 +333,18 @@ CROP_STAGE_DAYS: Dict[str, List[Dict[str, Any]]] = {
         {"stage": "Tasseling & Silking", "key": "flowering", "minDays": 51, "maxDays": 80, "kc": 1.15},
         {"stage": "Maturity", "key": "maturity", "minDays": 81, "maxDays": 115, "kc": 0.60},
     ],
+    "sugarcane": [
+        {"stage": "Basal / Planting", "key": "initial", "minDays": 0, "maxDays": 30, "kc": 0.40},
+        {"stage": "Tillering / Early Vegetative", "key": "vegetative", "minDays": 31, "maxDays": 60, "kc": 0.80},
+        {"stage": "Grand Growth", "key": "grand growth", "minDays": 61, "maxDays": 120, "kc": 1.25},
+        {"stage": "Maturity / Ripening", "key": "maturity", "minDays": 121, "maxDays": 360, "kc": 0.75},
+    ],
+    "cotton": [
+        {"stage": "Initial (Seedling)", "key": "initial", "minDays": 0, "maxDays": 30, "kc": 0.45},
+        {"stage": "Vegetative (Squaring)", "key": "vegetative", "minDays": 31, "maxDays": 60, "kc": 0.75},
+        {"stage": "Flowering & Boll Development", "key": "mid-season", "minDays": 61, "maxDays": 110, "kc": 1.20},
+        {"stage": "Maturity (Boll Opening)", "key": "maturity", "minDays": 111, "maxDays": 165, "kc": 0.65},
+    ],
 }
 
 # Application efficiency (Ea)
@@ -109,23 +359,127 @@ IRRIGATION_EFFICIENCY: Dict[str, float] = {
     "flood": 0.55,
 }
 
-def get_crop_kc(crop: str, stage: str) -> float:
-    crop_clean = (crop or "").lower().strip()
-    stage_clean = (stage or "").lower().strip()
-    
-    matched_crop = "tomato"
-    for k in CROP_KC_TABLE.keys():
-        if k in crop_clean:
-            matched_crop = k
-            break
+def normalize_text(text: Optional[str]) -> str:
+    """
+    Normalizes input text by lowering case, replacing harmless punctuation
+    (dashes, underscores, slashes, ampersands, commas, dots, parentheses) with spaces,
+    and collapsing multiple whitespace characters.
+    """
+    if not text:
+        return ""
+    s = re.sub(r"[^a-zA-Z0-9]", " ", str(text)).lower()
+    return re.sub(r"\s+", " ", s).strip()
+
+def resolve_canonical_crop(crop_name: Optional[str]) -> Optional[str]:
+    """
+    Resolves a crop name or alias to a canonical key in CROP_KC_TABLE.
+    Returns None if the crop is not recognized.
+    """
+    if not crop_name:
+        return None
+    norm = normalize_text(crop_name)
+    if not norm:
+        return None
+        
+    # 1. Direct match in CROP_ALIASES
+    if norm in CROP_ALIASES:
+        return CROP_ALIASES[norm]
+        
+    # 2. Direct match in CROP_KC_TABLE keys
+    if norm in CROP_KC_TABLE:
+        return norm
+        
+    # 3. Exact word boundary match for alias in norm (e.g., 'Bt Cotton' -> 'cotton')
+    words = norm.split()
+    for w in words:
+        if w in CROP_ALIASES:
+            return CROP_ALIASES[w]
+        if w in CROP_KC_TABLE:
+            return w
             
-    stage_dict = CROP_KC_TABLE.get(matched_crop, CROP_KC_TABLE["tomato"])
+    # 4. Longest-phrase matching for multi-word aliases (e.g., 'sugar cane', 'ground nut')
+    for alias, canonical in sorted(CROP_ALIASES.items(), key=lambda x: len(x[0]), reverse=True):
+        if " " in alias and alias in norm:
+            return canonical
+
+    return None
+
+def get_crop_kc(crop: str, stage: str, strict: bool = True, default: Optional[float] = None) -> float:
+    """
+    Look up FAO-56 crop coefficient (Kc) with canonical crop normalization,
+    explicit crop aliases, and growth-stage synonym resolution.
     
-    for s_key, kc_val in stage_dict.items():
-        if s_key in stage_clean:
-            return kc_val
-            
-    return stage_dict.get("default", 1.05)
+    Args:
+        crop: Crop name (e.g., 'Rice', 'Paddy', 'Cotton', 'Sugarcane', 'Groundnut')
+        stage: Growth stage (e.g., 'Boll Development', 'Grand Growth', 'Flowering & Fruit Setting')
+        strict: If True (default), raises UnknownCropError or UnknownStageError instead of guessing.
+        default: Optional fallback Kc value if strict=False.
+        
+    Returns:
+        float: FAO-56 crop coefficient (Kc)
+        
+    Raises:
+        UnknownCropError: If crop is not recognized and strict=True.
+        UnknownStageError: If growth stage is not recognized for the crop and strict=True.
+    """
+    canonical_crop = resolve_canonical_crop(crop)
+    if not canonical_crop:
+        if strict:
+            supported = ", ".join(sorted(CROP_KC_TABLE.keys()))
+            raise UnknownCropError(f"Unsupported or unrecognized crop: '{crop}'. Supported crops: {supported}")
+        return default if default is not None else 1.05
+
+    stage_dict = CROP_KC_TABLE[canonical_crop]
+    norm_stage = normalize_text(stage)
+    if not norm_stage:
+        if strict:
+            supported_stages = ", ".join(s for s in stage_dict.keys() if s != "default")
+            raise UnknownStageError(f"Empty or missing growth stage for crop '{canonical_crop}'. Supported stages: {supported_stages}")
+        return default if default is not None else stage_dict.get("default", 1.05)
+
+    norm_table = {normalize_text(k): (k, v) for k, v in stage_dict.items() if k != "default"}
+
+    # 1. Exact match in crop table keys
+    if norm_stage in norm_table:
+        return norm_table[norm_stage][1]
+
+    # 2. Crop-specific synonym exact match
+    crop_synonyms = CROP_STAGE_SYNONYMS.get(canonical_crop, {})
+    if norm_stage in crop_synonyms:
+        target_stage = crop_synonyms[norm_stage]
+        norm_target = normalize_text(target_stage)
+        if norm_target in norm_table:
+            return norm_table[norm_target][1]
+
+    # 3. Universal synonym exact match
+    if norm_stage in UNIVERSAL_STAGE_SYNONYMS:
+        target_stage = UNIVERSAL_STAGE_SYNONYMS[norm_stage]
+        norm_target = normalize_text(target_stage)
+        if norm_target in norm_table:
+            return norm_table[norm_target][1]
+
+    # 4. Longest-phrase matching in crop-specific synonyms with word boundaries
+    for syn_phrase, target_stage in sorted(crop_synonyms.items(), key=lambda x: len(x[0]), reverse=True):
+        if re.search(rf"\b{re.escape(syn_phrase)}\b", norm_stage):
+            norm_target = normalize_text(target_stage)
+            if norm_target in norm_table:
+                return norm_table[norm_target][1]
+
+    # 5. Longest-phrase matching in universal synonyms with word boundaries
+    for syn_phrase, target_stage in sorted(UNIVERSAL_STAGE_SYNONYMS.items(), key=lambda x: len(x[0]), reverse=True):
+        if re.search(rf"\b{re.escape(syn_phrase)}\b", norm_stage):
+            norm_target = normalize_text(target_stage)
+            if norm_target in norm_table:
+                return norm_table[norm_target][1]
+
+    # 6. Unmatched stage
+    if strict:
+        supported_stages = ", ".join(s for s in stage_dict.keys() if s != "default")
+        raise UnknownStageError(
+            f"Unsupported or unrecognized growth stage: '{stage}' for crop: '{canonical_crop}'. "
+            f"Supported stages: {supported_stages}"
+        )
+    return default if default is not None else stage_dict.get("default", 1.05)
 
 def estimate_stage_from_sowing_date(crop: str, sowing_date_str: Optional[str]) -> Optional[Dict[str, Any]]:
     if not sowing_date_str:
@@ -137,14 +491,8 @@ def estimate_stage_from_sowing_date(crop: str, sowing_date_str: Optional[str]) -
         now = datetime.now(timezone.utc)
         crop_age_days = max(0, (now - sowing_dt).days)
         
-        crop_clean = (crop or "tomato").lower()
-        matched_crop = "tomato"
-        for k in CROP_STAGE_DAYS.keys():
-            if k in crop_clean:
-                matched_crop = k
-                break
-                
-        stages = CROP_STAGE_DAYS.get(matched_crop, CROP_STAGE_DAYS["tomato"])
+        canonical_crop = resolve_canonical_crop(crop) or "tomato"
+        stages = CROP_STAGE_DAYS.get(canonical_crop, CROP_STAGE_DAYS["tomato"])
         for s in stages:
             if s["minDays"] <= crop_age_days <= s["maxDays"]:
                 return {
@@ -314,22 +662,141 @@ def calculate_smart_irrigation_plan(payload: Dict[str, Any]) -> Dict[str, Any]:
 
     # Farm Area Validation
     raw_area = payload.get("areaAcres")
-    if raw_area is None or float(raw_area) <= 0:
+    if raw_area is None or (isinstance(raw_area, str) and not raw_area.strip()):
         area_acres = 4.21
-        defaults_used.append("areaAcres (defaulted to 4.21 acres)")
+        defaults_used.append("areaAcres (defaulted to 4.21 acres benchmark)")
     else:
-        area_acres = max(0.01, float(raw_area))
+        try:
+            area_val = float(raw_area)
+            if not math.isfinite(area_val) or area_val <= 0.0:
+                return {
+                    "available": False,
+                    "status": "error",
+                    "errorCode": "INVALID_AREA",
+                    "reason": "INVALID_AREA",
+                    "message": f"Explicit farm area must be a strictly positive, finite number of acres (e.g., 2.5). Received: {raw_area!r}",
+                    "recommendation": "UNAVAILABLE",
+                    "todayRecommendation": None,
+                    "weeklySchedule": [],
+                    "dataSources": ["FarmGen FAO-56 Validation Engine"],
+                    "isDemo": bool(payload.get("demo", False)),
+                }
+            if area_val > 100000.0:
+                return {
+                    "available": False,
+                    "status": "error",
+                    "errorCode": "INVALID_AREA",
+                    "reason": "IMPLAUSIBLE_AREA",
+                    "message": f"Explicit farm area ({area_val} acres) exceeds the maximum plausible operational limit (100,000 acres).",
+                    "recommendation": "UNAVAILABLE",
+                    "todayRecommendation": None,
+                    "weeklySchedule": [],
+                    "dataSources": ["FarmGen FAO-56 Validation Engine"],
+                    "isDemo": bool(payload.get("demo", False)),
+                }
+            area_acres = max(0.001, area_val)
+        except (ValueError, TypeError):
+            return {
+                "available": False,
+                "status": "error",
+                "errorCode": "INVALID_AREA",
+                "reason": "NON_NUMERIC_AREA",
+                "message": f"Explicit farm area must be a numeric value in acres. Received: {raw_area!r}",
+                "recommendation": "UNAVAILABLE",
+                "todayRecommendation": None,
+                "weeklySchedule": [],
+                "dataSources": ["FarmGen FAO-56 Validation Engine"],
+                "isDemo": bool(payload.get("demo", False)),
+            }
 
     soil_type = payload.get("soilType") or "Red Loam"
     irrigation_method = payload.get("irrigationMethod") or "Drip Irrigation"
     
-    # Pump Flow Rate: Check if explicitly provided
+    # Pump Flow Rate: Check if explicitly provided and finite
     raw_pump_flow = payload.get("pumpFlowRateLph")
-    pump_flow_provided = raw_pump_flow is not None and float(raw_pump_flow) > 0
-    pump_flow_rate_lph = float(raw_pump_flow) if pump_flow_provided else None
+    if raw_pump_flow is None or (isinstance(raw_pump_flow, str) and not raw_pump_flow.strip()):
+        pump_flow_provided = False
+        pump_flow_rate_lph = None
+    else:
+        try:
+            flow_val = float(raw_pump_flow)
+            if not math.isfinite(flow_val) or flow_val <= 0.0:
+                return {
+                    "available": False,
+                    "status": "error",
+                    "errorCode": "INVALID_PUMP_FLOW",
+                    "reason": "INVALID_PUMP_FLOW",
+                    "message": f"Explicit pump flow rate must be a strictly positive, finite number in LPH (liters/hour). Received: {raw_pump_flow!r}",
+                    "recommendation": "UNAVAILABLE",
+                    "todayRecommendation": None,
+                    "weeklySchedule": [],
+                    "dataSources": ["FarmGen FAO-56 Validation Engine"],
+                    "isDemo": bool(payload.get("demo", False)),
+                }
+            if flow_val > 500000.0:
+                return {
+                    "available": False,
+                    "status": "error",
+                    "errorCode": "INVALID_PUMP_FLOW",
+                    "reason": "IMPLAUSIBLE_PUMP_FLOW",
+                    "message": f"Explicit pump flow rate ({flow_val} LPH) exceeds the maximum plausible agricultural pump limit (500,000 LPH).",
+                    "recommendation": "UNAVAILABLE",
+                    "todayRecommendation": None,
+                    "weeklySchedule": [],
+                    "dataSources": ["FarmGen FAO-56 Validation Engine"],
+                    "isDemo": bool(payload.get("demo", False)),
+                }
+            pump_flow_provided = True
+            pump_flow_rate_lph = flow_val
+        except (ValueError, TypeError):
+            return {
+                "available": False,
+                "status": "error",
+                "errorCode": "INVALID_PUMP_FLOW",
+                "reason": "NON_NUMERIC_PUMP_FLOW",
+                "message": f"Explicit pump flow rate must be a numeric value in LPH. Received: {raw_pump_flow!r}",
+                "recommendation": "UNAVAILABLE",
+                "todayRecommendation": None,
+                "weeklySchedule": [],
+                "dataSources": ["FarmGen FAO-56 Validation Engine"],
+                "isDemo": bool(payload.get("demo", False)),
+            }
 
     # Satellite Indicators
     raw_ndwi = payload.get("satelliteNdwi")
+    if raw_ndwi is not None and (not isinstance(raw_ndwi, str) or raw_ndwi.strip()):
+        try:
+            ndwi_val = float(raw_ndwi)
+            if not math.isfinite(ndwi_val) or ndwi_val < -1.0 or ndwi_val > 1.0:
+                return {
+                    "available": False,
+                    "status": "error",
+                    "errorCode": "INVALID_SATELLITE_INDEX",
+                    "reason": "OUT_OF_BOUNDS_NDWI",
+                    "message": f"Satellite NDWI must be a finite float between -1.0 and +1.0. Received: {raw_ndwi!r}",
+                    "recommendation": "UNAVAILABLE",
+                    "todayRecommendation": None,
+                    "weeklySchedule": [],
+                    "dataSources": ["FarmGen FAO-56 Validation Engine"],
+                    "isDemo": bool(payload.get("demo", False)),
+                }
+            clean_ndwi = ndwi_val
+        except (ValueError, TypeError):
+            return {
+                "available": False,
+                "status": "error",
+                "errorCode": "INVALID_SATELLITE_INDEX",
+                "reason": "NON_NUMERIC_NDWI",
+                "message": f"Satellite NDWI must be a numeric value between -1.0 and +1.0. Received: {raw_ndwi!r}",
+                "recommendation": "UNAVAILABLE",
+                "todayRecommendation": None,
+                "weeklySchedule": [],
+                "dataSources": ["FarmGen FAO-56 Validation Engine"],
+                "isDemo": bool(payload.get("demo", False)),
+            }
+    else:
+        clean_ndwi = None
+
     raw_ndvi = payload.get("satelliteNdvi")
     demo_mode = bool(payload.get("demo", False))
     forecast_list = payload.get("forecast") or []
@@ -339,9 +806,43 @@ def calculate_smart_irrigation_plan(payload: Dict[str, Any]) -> Dict[str, Any]:
     min_rain_prob_skip = int(payload.get("minRainProbSkip") or 60)
 
     # 2. Agronomic & Canopy Evaluations
-    kc = get_crop_kc(crop, crop_stage)
+    try:
+        kc = get_crop_kc(crop, crop_stage)
+    except UnknownCropError as e:
+        logger.warning(f"Irrigation plan rejected for unknown crop '{crop}': {e}")
+        return {
+            "available": False,
+            "status": "error",
+            "errorCode": "UNKNOWN_CROP",
+            "reason": "UNSUPPORTED_CROP",
+            "message": str(e),
+            "recommendation": "UNAVAILABLE",
+            "todayRecommendation": None,
+            "weeklySchedule": [],
+            "supportedCrops": sorted(list(CROP_KC_TABLE.keys())),
+            "dataSources": ["FarmGen FAO-56 Crop Knowledge Base"],
+            "isDemo": bool(payload.get("demo", False)),
+        }
+    except UnknownStageError as e:
+        logger.warning(f"Irrigation plan rejected for unknown stage '{crop_stage}': {e}")
+        canonical_crop = resolve_canonical_crop(crop)
+        supported_stages = [s for s in CROP_KC_TABLE.get(canonical_crop, {}).keys() if s != "default"] if canonical_crop else []
+        return {
+            "available": False,
+            "status": "error",
+            "errorCode": "UNKNOWN_STAGE",
+            "reason": "UNSUPPORTED_STAGE",
+            "message": str(e),
+            "recommendation": "UNAVAILABLE",
+            "todayRecommendation": None,
+            "weeklySchedule": [],
+            "supportedStages": supported_stages,
+            "dataSources": ["FarmGen FAO-56 Crop Knowledge Base"],
+            "isDemo": bool(payload.get("demo", False)),
+        }
+
     efficiency = IRRIGATION_EFFICIENCY.get(irrigation_method.lower(), 0.90)
-    canopy_status = evaluate_canopy_water_status(raw_ndwi)
+    canopy_status = evaluate_canopy_water_status(clean_ndwi)
     ndwi_factor = canopy_status["waterStressFactor"]
 
     # 3. Process Weather Forecast & ET0
@@ -376,10 +877,54 @@ def calculate_smart_irrigation_plan(payload: Dict[str, Any]) -> Dict[str, Any]:
     else:
         weather_source_is_open_meteo = True
         for idx, f in enumerate(forecast_list):
-            t_max = float(f.get("tempMax") or 33.0)
-            t_min = float(f.get("tempMin") or 24.0)
-            rain_mm = float(f.get("precipitationSum") or f.get("rainSum") or 0.0)
-            rain_prob = int(f.get("rainProb") or 0)
+            try:
+                t_max = float(f.get("tempMax") if f.get("tempMax") is not None else 33.0)
+                t_min = float(f.get("tempMin") if f.get("tempMin") is not None else 24.0)
+                rain_mm = float(f.get("precipitationSum") if f.get("precipitationSum") is not None else (f.get("rainSum") or 0.0))
+                raw_prob = f.get("rainProb") if f.get("rainProb") is not None else 0.0
+                rain_prob_f = float(raw_prob)
+            except (ValueError, TypeError) as e:
+                return {
+                    "available": False,
+                    "status": "error",
+                    "errorCode": "INVALID_WEATHER_DATA",
+                    "reason": "NON_NUMERIC_FORECAST",
+                    "message": f"Forecast day {idx+1} contains non-numeric weather numbers: {e}",
+                    "recommendation": "UNAVAILABLE",
+                    "todayRecommendation": None,
+                    "weeklySchedule": [],
+                    "dataSources": ["FarmGen FAO-56 Validation Engine"],
+                    "isDemo": bool(payload.get("demo", False)),
+                }
+
+            if not (math.isfinite(t_max) and math.isfinite(t_min) and math.isfinite(rain_mm) and math.isfinite(rain_prob_f)):
+                return {
+                    "available": False,
+                    "status": "error",
+                    "errorCode": "INVALID_WEATHER_DATA",
+                    "reason": "NON_FINITE_FORECAST",
+                    "message": f"Forecast day {idx+1} contains non-finite (NaN/Inf) weather numbers.",
+                    "recommendation": "UNAVAILABLE",
+                    "todayRecommendation": None,
+                    "weeklySchedule": [],
+                    "dataSources": ["FarmGen FAO-56 Validation Engine"],
+                    "isDemo": bool(payload.get("demo", False)),
+                }
+
+            if rain_mm < 0.0 or rain_prob_f < 0.0 or rain_prob_f > 100.0 or t_max < -60.0 or t_max > 70.0 or t_min < -70.0 or t_min > 60.0:
+                return {
+                    "available": False,
+                    "status": "error",
+                    "errorCode": "INVALID_WEATHER_DATA",
+                    "reason": "PHYSICALLY_IMPOSSIBLE_WEATHER",
+                    "message": f"Forecast day {idx+1} contains physically implausible weather numbers (rain={rain_mm}mm, prob={rain_prob_f}%, max={t_max}°C, min={t_min}°C).",
+                    "recommendation": "UNAVAILABLE",
+                    "todayRecommendation": None,
+                    "weeklySchedule": [],
+                    "dataSources": ["FarmGen FAO-56 Validation Engine"],
+                    "isDemo": bool(payload.get("demo", False)),
+                }
+            rain_prob = int(round(rain_prob_f))
             
             et0_val = f.get("et0Evapotranspiration")
             if et0_val is not None and float(et0_val) > 0:
@@ -437,7 +982,7 @@ def calculate_smart_irrigation_plan(payload: Dict[str, Any]) -> Dict[str, Any]:
             runtime_mins = 0 if pump_flow_provided else None
             runtime_formatted = "0 min" if pump_flow_provided else "Hold (Rain Forecast)"
             action = "SKIP_RAIN"
-            badge = "🌧️ Skip (Rain Forecast)"
+            badge = "Skip (Rain Forecast)"
             time_window = "Pause (Rain Forecast)"
             advisory = f"Forecast of {rain_raw:.1f}mm rain ({rain_prob}% prob) meets crop demand. Hold irrigation to avoid nutrient leaching."
         elif nir_mm < 0.5:
@@ -446,7 +991,7 @@ def calculate_smart_irrigation_plan(payload: Dict[str, Any]) -> Dict[str, Any]:
             runtime_mins = 0 if pump_flow_provided else None
             runtime_formatted = "0 min" if pump_flow_provided else "Moisture Adequate"
             action = "REST"
-            badge = "🌿 Rest Day"
+            badge = "Rest Day"
             time_window = "Adequate canopy hydration"
             advisory = "Effective rainfall and soil reserve cover crop ETc. Rest day recommended."
         else:
@@ -470,7 +1015,7 @@ def calculate_smart_irrigation_plan(payload: Dict[str, Any]) -> Dict[str, Any]:
                 runtime_formatted = "Pump flow rate required"
 
             action = "IRRIGATE"
-            badge = "💧 Irrigate"
+            badge = "Irrigate"
             time_window = "06:00 AM - 08:30 AM" if idx % 2 == 0 else "05:00 PM - 07:15 PM"
             advisory = f"Apply estimated {gross_mm:.1f}mm ({liters:,} L) in early morning or late evening window to minimize evaporation."
 
@@ -595,7 +1140,7 @@ def calculate_smart_irrigation_plan(payload: Dict[str, Any]) -> Dict[str, Any]:
         "cropEvapotranspirationEtcMm": crop_etc_today,
         "effectiveRainfallMm": eff_rain_today,
         "canopyWaterStatus": canopy_status,
-        "waterStressIndex": round(1.0 - (raw_ndwi if raw_ndwi is not None else 0.12), 2),
+        "waterStressIndex": round(1.0 - (clean_ndwi if clean_ndwi is not None else 0.12), 2),
         "waterStressLabel": canopy_status["statusLabel"],
         "pumpFlowRateLph": pump_flow_rate_lph,
         "pumpFlowProvided": pump_flow_provided,

@@ -65,7 +65,7 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header
       id="top-header"
-      className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 lg:px-8 py-3.5"
+      className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 lg:px-8 py-3.5 shadow-2xs"
     >
       <div className="flex items-center justify-between gap-4">
         {/* Left Section: Mobile Menu & Page/Brand Title */}
@@ -108,7 +108,7 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             onClick={toggleLanguage}
             id="language-toggle-btn"
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 hover:border-emerald-200 transition text-xs font-semibold"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-slate-100 transition text-xs font-medium"
             title="Toggle Language / மொழி மாற்றுக"
           >
             <Globe className="w-3.5 h-3.5 text-slate-500" />
@@ -121,7 +121,7 @@ export const Header: React.FC<HeaderProps> = ({
               id="notification-bell-btn"
               type="button"
               onClick={() => setShowNotifications(!showNotifications)}
-              className="relative p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition focus:outline-hidden"
+              className="relative p-2 rounded-full text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition focus:outline-hidden"
               aria-label="View notifications"
             >
               <Bell className="w-5 h-5" />
@@ -131,7 +131,7 @@ export const Header: React.FC<HeaderProps> = ({
             {showNotifications && (
               <div
                 id="notifications-popover"
-                className="absolute right-0 mt-2 w-80 sm:w-88 rounded-3xl bg-white shadow-xl border border-slate-200 p-4 z-50 text-left animate-in fade-in duration-150"
+                className="absolute right-0 mt-2 w-80 sm:w-88 rounded-2xl bg-white shadow-xl border border-slate-200 p-4 z-50 text-left animate-in fade-in duration-150"
               >
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <div className="flex items-center gap-2">
@@ -186,7 +186,7 @@ export const Header: React.FC<HeaderProps> = ({
             id="header-settings-btn"
             type="button"
             onClick={() => onNavigate('/settings')}
-            className="p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition focus:outline-hidden"
+            className="p-2 rounded-full text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition focus:outline-hidden"
             aria-label="Settings"
             title="Settings"
           >
@@ -202,7 +202,7 @@ export const Header: React.FC<HeaderProps> = ({
             title="Farmer Profile & Settings"
           >
             <div className="relative">
-              <div className="w-9 h-9 rounded-full bg-emerald-700 text-white font-bold flex items-center justify-center text-sm shadow-2xs ring-2 ring-emerald-500/20">
+              <div className="w-9 h-9 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center text-sm shadow-2xs ring-2 ring-emerald-500/20">
                 {farmerInitials}
               </div>
               <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
@@ -225,7 +225,7 @@ export const Header: React.FC<HeaderProps> = ({
               id="header-logout-btn"
               type="button"
               onClick={onLogout}
-              className="p-2 rounded-xl text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition focus:outline-hidden"
+              className="p-2 rounded-full text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition focus:outline-hidden"
               aria-label="Log Out"
               title="Log Out"
             >

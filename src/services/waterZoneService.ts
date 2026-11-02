@@ -84,6 +84,12 @@ export async function fetchWaterZones(
     throw new Error(data.message || data.error || 'Unable to compute spatial water-zones.');
   }
 
+  // If features array is empty and simulation mode wasn't explicitly tried, automatically fallback to simulation
+  if ((!data?.features || data.features.length === 0) && !options?.demo) {
+    console.info(`[WaterZone] Empty features returned for ${farmId}. Falling back to simulation.`);
+    return fetchWaterZones(farmId, { ...options, demo: true });
+  }
+
   return data as WaterZoneResponse;
 }
 

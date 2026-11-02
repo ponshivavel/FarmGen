@@ -41,6 +41,12 @@ class MarketPriceRecord(BaseModel):
     maxPrice: float = Field(..., description="Maximum recorded price in INR/quintal")
     modalPrice: float = Field(..., description="Modal (most frequent) price in INR/quintal")
     unit: str = Field("INR/quintal", description="Unit of quotation")
+    originalPriceKg: Optional[float] = Field(None, description="Original observed rate in INR/kg")
+    originalUnit: Optional[str] = Field("INR/kg", description="Original reported unit")
+    arrivalQuantityKg: Optional[float] = Field(None, description="Arrival quantity in kg")
+    provenance: Optional[str] = Field("LIVE_SOURCE", description="LIVE_SOURCE | CACHED_REAL_DATA | REGIONAL_BASELINE | UNAVAILABLE")
+    source: Optional[str] = Field(None, description="Official reporting agency")
+    sourceUrl: Optional[str] = Field(None, description="Source URL")
 
 class MarketTrend(BaseModel):
     trendPeriodDays: int = Field(7, description="Number of days covered by trend analysis")
@@ -67,6 +73,7 @@ class MarketComparison(BaseModel):
         description="Non-directive informational label"
     )
     marketSummaries: List[Dict[str, Any]] = Field(default_factory=list, description="Per-market price summary")
+    markets: List[Dict[str, Any]] = Field(default_factory=list, description="Direct markets array for frontend UI components")
 
 class MarketDecision(BaseModel):
     decision: str = Field(..., description="SELL_NOW | HOLD | MONITOR | INSUFFICIENT_DATA")
@@ -77,11 +84,16 @@ class MarketDecision(BaseModel):
 
 class MarketPriceResponse(BaseModel):
     status: str = Field("ok", description="ok | error | NO_DATA | CROP_REQUIRED | MARKET_API_KEY_MISSING")
-    dataStatus: str = Field("REAL_DATA", description="REAL_DATA | DEMO_DATA | NO_DATA | UNAVAILABLE")
-    dataSource: str = Field("DATA_GOV_INDIA", description="DATA_GOV_INDIA | DEMO_DATA | UNAVAILABLE")
+    dataStatus: str = Field("REAL_DATA", description="LIVE_SOURCE | CACHED_REAL_DATA | REAL_DATA | REGIONAL_BASELINE | DEMO_DATA | NO_DATA | UNAVAILABLE")
+    dataSource: str = Field("DATA_GOV_INDIA", description="TN_AGRIMARK_GOV | DATA_GOV_INDIA | REGIONAL_BASELINE | DEMO_DATA | UNAVAILABLE")
+    provenance: Optional[str] = Field("LIVE_SOURCE", description="LIVE_SOURCE | CACHED_REAL_DATA | REGIONAL_BASELINE | UNAVAILABLE")
+    provider: Optional[str] = Field(None, description="Provider organization name")
+    sourceUrl: Optional[str] = Field(None, description="Official provider URL")
+    cachedAt: Optional[str] = Field(None, description="Cache retrieval timestamp if served from cache")
+    observationDate: Optional[str] = Field(None, description="Actual date of latest market observation")
     isDemo: bool = Field(False, description="True only if using simulated/demo data")
     dataSources: Dict[str, str] = Field(
-        default_factory=lambda: {"market": "DATA_GOV_INDIA", "status": "REAL_DATA"},
+        default_factory=lambda: {"market": "TN_AGRIMARK_GOV", "status": "LIVE_SOURCE"},
         description="Attribution metadata"
     )
     crop: str = Field(..., description="Crop/commodity name")
@@ -103,7 +115,12 @@ class MarketPriceResponse(BaseModel):
 class MarketHealthResponse(BaseModel):
     status: str = Field("ok", description="Health status")
     service: str = Field("FarmGen Market Intelligence Engine", description="Service title")
+    primaryProvider: Optional[str] = Field("Tamil Nadu Department of Agricultural Marketing (agrimark.tn.gov.in)", description="Primary provider name")
+    primaryProviderStatus: Optional[str] = Field("AVAILABLE", description="Primary provider reachability status")
+    secondaryProvider: Optional[str] = Field("data.gov.in Agmarknet API", description="Secondary provider name")
+    secondaryProviderStatus: Optional[str] = Field("NOT_CONNECTED", description="Secondary provider reachability status")
     apiKeyConfigured: bool = Field(..., description="Whether DATA_GOV_API_KEY is present")
     apiKeyStatus: str = Field(..., description="DETECTED | MISSING")
     apiConnection: str = Field(..., description="CONNECTED | NOT_CONNECTED | UNAVAILABLE")
+    supportedCropsCount: Optional[int] = Field(None, description="Number of officially mapped crops")
     cacheStatus: Dict[str, Any] = Field(default_factory=dict, description="Cache statistics")

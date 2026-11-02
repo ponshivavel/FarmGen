@@ -1,5 +1,16 @@
 import React from 'react';
-import { ArrowLeft, Clock, Sparkles } from 'lucide-react';
+import {
+  ArrowLeft,
+  Clock,
+  Sparkles,
+  MapPin,
+  Droplets,
+  Sprout,
+  TrendingUp,
+  Bot,
+  BarChart3,
+  Settings,
+} from 'lucide-react';
 import { NavRoute } from '../../types/farm';
 
 interface PlaceholderPageProps {
@@ -16,7 +27,7 @@ export const PlaceholderPage: React.FC<PlaceholderPageProps> = ({
       case '/my-farm':
         return {
           title: 'My Farm & Cadastral Boundaries',
-          emoji: '🗺️',
+          icon: MapPin,
           description:
             'Interactive multi-parcel manager, soil profile logs, and high-resolution satellite imagery comparison layers.',
           futureModule: 'Google Earth Engine & Farm GeoJSON integration',
@@ -24,7 +35,7 @@ export const PlaceholderPage: React.FC<PlaceholderPageProps> = ({
       case '/irrigation':
         return {
           title: 'Smart Irrigation Planning',
-          emoji: '💧',
+          icon: Droplets,
           description:
             'Crop-coefficient water requirement calculations, soil moisture sensor telemetry, and automated drip scheduling.',
           futureModule: 'IoT Sensor Webhooks & Open-Meteo Evapotranspiration models',
@@ -32,7 +43,7 @@ export const PlaceholderPage: React.FC<PlaceholderPageProps> = ({
       case '/crop-recommendation':
         return {
           title: 'Crop & Fertilizer Recommendation',
-          emoji: '🌱',
+          icon: Sprout,
           description:
             'Soil nutrient (N-P-K, pH, EC) analysis and seasonal crop rotation recommendations suited for Karur agro-climatic zone.',
           futureModule: 'ICAR Agronomy models & Regional Soil Testing Lab APIs',
@@ -40,7 +51,7 @@ export const PlaceholderPage: React.FC<PlaceholderPageProps> = ({
       case '/market':
         return {
           title: 'Market Intelligence & APMC Trends',
-          emoji: '📈',
+          icon: TrendingUp,
           description:
             'Wholesale Mandi price comparison across Tamil Nadu (Karur, Dindigul, Trichy) and historical arrival volume analytics.',
           futureModule: 'Data.gov.in Agmarknet live price feed connector',
@@ -48,7 +59,7 @@ export const PlaceholderPage: React.FC<PlaceholderPageProps> = ({
       case '/ai-advisor':
         return {
           title: 'FarmGen AI Agronomist Advisor',
-          emoji: '🤖',
+          icon: Bot,
           description:
             'Conversational multilingual assistant answering pest identification, disease treatment, and fertigation queries.',
           futureModule: 'Gemini 2.5 Flash / Pro via server-side GoogleGenAI SDK',
@@ -56,7 +67,7 @@ export const PlaceholderPage: React.FC<PlaceholderPageProps> = ({
       case '/analytics':
         return {
           title: 'Farm Yield & Historical Analytics',
-          emoji: '📊',
+          icon: BarChart3,
           description:
             'Multi-season NDVI tracking, cumulative rainfall logs, input expenditure, and harvest yield records.',
           futureModule: 'Supabase database analytical rollups',
@@ -64,7 +75,7 @@ export const PlaceholderPage: React.FC<PlaceholderPageProps> = ({
       case '/settings':
         return {
           title: 'Settings & Farm Profile',
-          emoji: '⚙️',
+          icon: Settings,
           description:
             'Configure farm boundaries, units of measurement, language preferences (Tamil / English), and API credentials.',
           futureModule: 'User preferences & API key management',
@@ -72,7 +83,7 @@ export const PlaceholderPage: React.FC<PlaceholderPageProps> = ({
       default:
         return {
           title: 'Feature Under Construction',
-          emoji: '🌱',
+          icon: Sprout,
           description: 'This module will be connected in future iterations of FarmGen.',
           futureModule: 'FarmGen Core API',
         };
@@ -80,14 +91,15 @@ export const PlaceholderPage: React.FC<PlaceholderPageProps> = ({
   };
 
   const info = getPageInfo(route);
+  const PageIcon = info.icon;
 
   return (
     <div
       id="placeholder-page-container"
       className="max-w-3xl mx-auto py-12 px-4 sm:px-6 text-center space-y-6"
     >
-      <div className="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 text-3xl flex items-center justify-center mx-auto shadow-xs">
-        {info.emoji}
+      <div className="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center mx-auto shadow-xs">
+        <PageIcon className="w-8 h-8 text-emerald-700" />
       </div>
 
       <div className="space-y-2">

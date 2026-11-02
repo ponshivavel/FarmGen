@@ -107,7 +107,7 @@ export const FertilizerCard: React.FC<Props> = ({
               <p className="text-xs font-medium text-slate-600 mb-1.5 flex items-center justify-between">
                 <span>Active Dose: {data.cropStage || 'Current Stage'}</span>
                 <span className="text-[10px] text-slate-400">
-                  {data.isFertigation ? '💧 Drip Fertigation' : '🌱 Soil Application'}
+                  {data.isFertigation ? 'Drip Fertigation' : 'Soil Application'}
                 </span>
               </p>
 

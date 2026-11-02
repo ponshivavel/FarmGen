@@ -9,6 +9,7 @@ import {
   Calendar,
   Layers,
   MapPin,
+  Search,
 } from 'lucide-react';
 import {
   WaterZoneFeature,
@@ -33,8 +34,8 @@ export const WaterZoneDetails: React.FC<WaterZoneDetailsProps> = ({
         id="water-zone-details-empty"
         className="h-full min-h-[260px] rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/50 p-6 flex flex-col items-center justify-center text-center text-slate-500 space-y-2"
       >
-        <div className="w-10 h-10 rounded-full bg-emerald-100/80 text-emerald-800 flex items-center justify-center text-lg">
-          🔍
+        <div className="w-10 h-10 rounded-full bg-emerald-100/80 text-emerald-800 flex items-center justify-center">
+          <Search className="w-5 h-5 text-emerald-800" />
         </div>
         <div className="text-sm font-semibold text-slate-800">Select a Zone on the Map</div>
         <p className="text-xs text-slate-500 max-w-xs leading-relaxed">

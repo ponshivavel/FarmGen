@@ -16,6 +16,8 @@ import {
   CheckCircle2,
   Calendar,
   Compass,
+  Satellite,
+  ClipboardList,
 } from 'lucide-react';
 
 import { FarmProfile, NavRoute } from '../../types/farm';
@@ -54,13 +56,11 @@ interface ChatMessage {
 }
 
 const SUGGESTED_QUESTIONS = [
-  'Should I irrigate today?',
-  'Why should I hold or monitor watering?',
-  'Is my crop healthy based on satellite NDVI?',
-  'What is my soil moisture percentage?',
-  'When should I apply fertilizer for my crop?',
-  'Should I sell my crop now or hold?',
-  'What does Sentinel-2 NDWI mean?',
+  'Should I water my field today?',
+  'What fertilizer should I use now?',
+  "What is today's crop price?",
+  'How does my crop look from satellite images?',
+  'What should I do if heavy rain comes?',
 ];
 
 export const AiAdvisorPage: React.FC<AiAdvisorPageProps> = ({ currentFarm, onNavigate }) => {
@@ -156,7 +156,7 @@ export const AiAdvisorPage: React.FC<AiAdvisorPageProps> = ({ currentFarm, onNav
           id: 'welcome-msg',
           sender: 'assistant',
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          text: `Vanakkam! I am your FarmGen AI Farm Advisor for ${currentFarm.name || 'your farm'}. I synthesize your field data across weather forecasts, Sentinel-2 canopy health, irrigation requirements, fertilizer schedules, and APMC market prices. How can I assist you today?`,
+          text: `Hello! How can I help with your farm today? I can answer questions about your crop condition, watering schedule, fertilizer application, and local market prices.`,
         };
         setMessages([initialBotMsg]);
       } catch (err) {
@@ -218,7 +218,7 @@ export const AiAdvisorPage: React.FC<AiAdvisorPageProps> = ({ currentFarm, onNav
           id: `assistant-err-${Date.now()}`,
           sender: 'assistant',
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          text: 'I apologize, but I encountered an error communicating with the advisory engine. Please review your deterministic cards or try again in a moment.',
+          text: 'I could not reach the server right now. Please check your network connection or try again in a moment.',
         };
         setMessages((prev) => [...prev, errorMsg]);
       } finally {
@@ -235,7 +235,7 @@ export const AiAdvisorPage: React.FC<AiAdvisorPageProps> = ({ currentFarm, onNav
 
   return (
     <div id="ai-advisor-page" className="max-w-6xl mx-auto space-y-6">
-      {/* Top Banner & AI Engine Health Status */}
+      {/* Top Banner & Assistant Status */}
       <section
         id="advisor-header"
         className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs"
@@ -248,39 +248,25 @@ export const AiAdvisorPage: React.FC<AiAdvisorPageProps> = ({ currentFarm, onNav
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-                  AI Farm Advisor
+                  Farm Assistant
                 </h1>
-                <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                  Decision Support
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                  Ready to Help
                 </span>
               </div>
               <p className="text-sm text-slate-600 mt-0.5 leading-relaxed">
-                Natural-language explanations grounded in FarmGen’s deterministic agricultural models.
+                Helpful farming advice based on your crop, weather forecasts, watering schedules, and market prices.
               </p>
             </div>
           </div>
 
-          {/* Engine Status Indicators */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
             <div
               id="ai-engine-health-badge"
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border ${
-                aiHealth?.configured
-                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                  : 'bg-amber-50 text-amber-800 border-amber-200'
-              }`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200"
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>
-                {aiHealth?.configured
-                  ? 'Gemini 2.5 Flash Connected'
-                  : 'Rule-Based Advisory Engine (Fallback)'}
-              </span>
-            </div>
-
-            <div className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-slate-600 bg-slate-50 border border-slate-200">
-              <Layers className="w-3.5 h-3.5 text-slate-500" />
-              <span>5 Engines Grounded</span>
+              <span>Farm Assistant Active</span>
             </div>
           </div>
         </div>
@@ -308,7 +294,7 @@ export const AiAdvisorPage: React.FC<AiAdvisorPageProps> = ({ currentFarm, onNav
           </div>
 
           <div className="p-2 rounded-lg bg-slate-50 border border-slate-200/60 flex items-center gap-2">
-            <span className="text-sm">🛰️</span>
+            <Satellite className="w-4 h-4 text-emerald-600 shrink-0" />
             <div className="truncate">
               <span className="text-slate-500 block text-[10px]">Sentinel-2</span>
               <span className="font-semibold text-slate-800">
@@ -356,7 +342,7 @@ export const AiAdvisorPage: React.FC<AiAdvisorPageProps> = ({ currentFarm, onNav
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
           <div className="flex items-center gap-2.5">
-            <span className="text-xl">📋</span>
+            <ClipboardList className="w-5 h-5 text-emerald-400 shrink-0" />
             <div>
               <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
                 Today's Farm Briefing
@@ -383,7 +369,7 @@ export const AiAdvisorPage: React.FC<AiAdvisorPageProps> = ({ currentFarm, onNav
               {/* Crop status */}
               <div className="bg-slate-800/60 rounded-xl p-3.5 border border-slate-700/60">
                 <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400 uppercase tracking-wider mb-1.5">
-                  <span>🌱</span>
+                  <Sprout className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                   <span>Crop Health</span>
                 </div>
                 <p className="text-xs text-slate-200 leading-relaxed font-medium">
@@ -394,7 +380,7 @@ export const AiAdvisorPage: React.FC<AiAdvisorPageProps> = ({ currentFarm, onNav
               {/* Water status */}
               <div className="bg-slate-800/60 rounded-xl p-3.5 border border-slate-700/60">
                 <div className="flex items-center gap-2 text-xs font-semibold text-cyan-400 uppercase tracking-wider mb-1.5">
-                  <span>💧</span>
+                  <Droplets className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                   <span>Irrigation Decision</span>
                 </div>
                 <p className="text-xs text-slate-200 leading-relaxed font-medium">
@@ -405,7 +391,7 @@ export const AiAdvisorPage: React.FC<AiAdvisorPageProps> = ({ currentFarm, onNav
               {/* Weather status */}
               <div className="bg-slate-800/60 rounded-xl p-3.5 border border-slate-700/60">
                 <div className="flex items-center gap-2 text-xs font-semibold text-sky-400 uppercase tracking-wider mb-1.5">
-                  <span>🌦️</span>
+                  <CloudSun className="w-3.5 h-3.5 text-sky-400 shrink-0" />
                   <span>Forecast Condition</span>
                 </div>
                 <p className="text-xs text-slate-200 leading-relaxed font-medium">
@@ -416,7 +402,7 @@ export const AiAdvisorPage: React.FC<AiAdvisorPageProps> = ({ currentFarm, onNav
               {/* Market status */}
               <div className="bg-slate-800/60 rounded-xl p-3.5 border border-slate-700/60">
                 <div className="flex items-center gap-2 text-xs font-semibold text-amber-400 uppercase tracking-wider mb-1.5">
-                  <span>📈</span>
+                  <TrendingUp className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                   <span>Mandi Rates</span>
                 </div>
                 <p className="text-xs text-slate-200 leading-relaxed font-medium">
@@ -491,20 +477,39 @@ export const AiAdvisorPage: React.FC<AiAdvisorPageProps> = ({ currentFarm, onNav
                   {msg.advisorData && (
                     <div className="space-y-3 pt-2 border-t border-slate-200/60">
                       {/* One Sentence Takeaway */}
+                      {/* 1. Summary */}
                       {msg.advisorData.summary && (
-                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-100/70 text-emerald-900 border border-emerald-200/60">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
-                          <span>Takeaway: {msg.advisorData.summary}</span>
+                        <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200/80 text-xs space-y-1">
+                          <span className="font-bold text-emerald-900 block text-xs flex items-center gap-1.5">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                            Summary
+                          </span>
+                          <p className="text-slate-800 leading-relaxed font-medium">
+                            {msg.advisorData.summary}
+                          </p>
                         </div>
                       )}
 
-                      {/* Key Factors */}
-                      {msg.advisorData.keyFactors && msg.advisorData.keyFactors.length > 0 && (
-                        <div className="bg-white p-3 rounded-xl border border-slate-200/60">
-                          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
-                            Agronomic Key Factors
+                      {/* 2. Today's Action */}
+                      {msg.advisorData.recommendationReason && (
+                        <div className="p-3 rounded-xl bg-sky-50 border border-sky-200/80 text-xs space-y-1">
+                          <span className="font-bold text-sky-900 block text-xs flex items-center gap-1.5">
+                            <Droplets className="w-3.5 h-3.5 text-sky-600" />
+                            Today's Action
                           </span>
-                          <ul className="space-y-1 text-xs text-slate-700">
+                          <p className="text-slate-800 leading-relaxed">
+                            {msg.advisorData.recommendationReason}
+                          </p>
+                        </div>
+                      )}
+
+                      {/* 3. Why this advice is given */}
+                      {msg.advisorData.keyFactors && msg.advisorData.keyFactors.length > 0 && (
+                        <div className="bg-white p-3 rounded-xl border border-slate-200/80 space-y-1 text-xs">
+                          <span className="text-xs font-bold text-slate-800 block mb-1">
+                            Why this advice is given
+                          </span>
+                          <ul className="space-y-1 text-slate-700">
                             {msg.advisorData.keyFactors.map((factor, fIdx) => (
                               <li key={fIdx} className="flex items-start gap-1.5">
                                 <span className="text-emerald-600 font-bold">•</span>
@@ -515,39 +520,40 @@ export const AiAdvisorPage: React.FC<AiAdvisorPageProps> = ({ currentFarm, onNav
                         </div>
                       )}
 
-                      {/* Warnings / Safety notes */}
-                      {msg.advisorData.warnings && msg.advisorData.warnings.length > 0 && (
-                        <div className="bg-amber-50/80 border border-amber-200/80 p-3 rounded-xl space-y-1">
-                          {msg.advisorData.warnings.map((warn, wIdx) => (
-                            <div key={wIdx} className="flex items-start gap-2 text-xs text-amber-900">
-                              <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-700" />
-                              <span>{warn}</span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      {/* Data Source Provenance Tags */}
-                      {msg.advisorData.dataSources && msg.advisorData.dataSources.length > 0 && (
-                        <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                          <span className="text-[10px] text-slate-400 font-medium">Grounding:</span>
-                          {msg.advisorData.dataSources.map((source, sIdx) => {
-                            const isDemo = source.toLowerCase().includes('demo');
-                            return (
-                              <span
-                                key={sIdx}
-                                className={`px-2 py-0.5 rounded text-[10px] font-medium border ${
-                                  isDemo
-                                    ? 'bg-amber-50 text-amber-800 border-amber-200'
-                                    : 'bg-slate-100 text-slate-700 border-slate-200'
-                                }`}
-                              >
-                                {source}
-                              </span>
-                            );
-                          })}
-                        </div>
-                      )}
+                      {/* 4. Precautions */}
+                      {msg.advisorData.warnings &&
+                        msg.advisorData.warnings.filter(
+                          (w) =>
+                            !w.toLowerCase().includes('gemini api') &&
+                            !w.toLowerCase().includes('503') &&
+                            !w.toLowerCase().includes('500') &&
+                            !w.toLowerCase().includes('timed out') &&
+                            !w.toLowerCase().includes('rule-based') &&
+                            !w.toLowerCase().includes('deterministic recommendation')
+                        ).length > 0 && (
+                          <div className="bg-amber-50/90 border border-amber-200/80 p-3 rounded-xl space-y-1.5 text-xs">
+                            <span className="font-bold text-amber-900 block flex items-center gap-1.5">
+                              <AlertTriangle className="w-3.5 h-3.5 text-amber-700" />
+                              Precautions
+                            </span>
+                            {msg.advisorData.warnings
+                              .filter(
+                                (w) =>
+                                  !w.toLowerCase().includes('gemini api') &&
+                                  !w.toLowerCase().includes('503') &&
+                                  !w.toLowerCase().includes('500') &&
+                                  !w.toLowerCase().includes('timed out') &&
+                                  !w.toLowerCase().includes('rule-based') &&
+                                  !w.toLowerCase().includes('deterministic recommendation')
+                              )
+                              .map((warn, wIdx) => (
+                                <div key={wIdx} className="flex items-start gap-2 text-xs text-amber-900">
+                                  <span className="text-amber-600 font-bold">•</span>
+                                  <span>{warn}</span>
+                                </div>
+                              ))}
+                          </div>
+                        )}
                     </div>
                   )}
                 </div>
@@ -560,7 +566,7 @@ export const AiAdvisorPage: React.FC<AiAdvisorPageProps> = ({ currentFarm, onNav
               <Bot className="w-5 h-5 text-emerald-600 animate-pulse" />
               <div className="bg-slate-100 px-4 py-2.5 rounded-2xl text-slate-600 flex items-center gap-2">
                 <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                <span>Synthesizing farm data with Gemini 2.5 Flash...</span>
+                <span>Checking your farm data...</span>
               </div>
             </div>
           )}
@@ -579,9 +585,9 @@ export const AiAdvisorPage: React.FC<AiAdvisorPageProps> = ({ currentFarm, onNav
               type="text"
               value={inputQuery}
               onChange={(e) => setInputQuery(e.target.value)}
-              placeholder="Ask about irrigation, fertilizer dose, crop vigor, NDVI, or mandi rates..."
+              placeholder="Ask a question about your farm (e.g. Should I water today?)..."
               disabled={asking}
-              className="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white text-slate-800 placeholder-slate-400"
+              className="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:bg-white text-slate-800 placeholder-slate-400 font-medium"
             />
           </div>
 
@@ -589,17 +595,17 @@ export const AiAdvisorPage: React.FC<AiAdvisorPageProps> = ({ currentFarm, onNav
             id="advisor-send-button"
             type="submit"
             disabled={asking || !inputQuery.trim()}
-            className="px-5 py-3 rounded-xl font-semibold text-sm bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center justify-center gap-2 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-6 py-3 rounded-xl font-bold text-sm bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center justify-center gap-2 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <span>Ask Advisor</span>
+            <span>Ask</span>
             <Send className="w-4 h-4" />
           </button>
         </form>
 
-        {/* Mandatory Scientific Disclaimer */}
-        <div className="pt-2 text-center">
+        {/* Friendly Field Inspection Reminder */}
+        <div className="pt-1 text-center">
           <p className="text-[11px] text-slate-400 leading-normal">
-            FarmGen AI Farm Advisor provides automated decision support. It does not execute pump operations or commercial transactions. Always corroborate recommendations with physical field inspections.
+            Farm Assistant provides guidance based on field sensors, weather forecasts, and satellite data. Always inspect your field conditions before major decisions.
           </p>
         </div>
       </section>

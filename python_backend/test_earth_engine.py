@@ -58,9 +58,9 @@ def main():
     try:
         import ee
         ee_api_installed = True
-        print(f"  ✅ earthengine-api installed (version: {getattr(ee, '__version__', 'unknown')})")
+        print(f"  [PASS] earthengine-api installed (version: {getattr(ee, '__version__', 'unknown')})")
     except ImportError as e:
-        print(f"  ❌ earthengine-api is NOT installed: {e}")
+        print(f"  [FAIL] earthengine-api is NOT installed: {e}")
         print("     Run: pip install -r python_backend/requirements.txt")
         print_final_report(
             ee_api_installed, ee_authenticated, project_match, s2_accessible,
@@ -104,28 +104,28 @@ def main():
                     )
                 ee.Initialize(credentials=credentials, project=PROJECT_ID)
                 ee_authenticated = True
-                print("  ✅ Authenticated via Service Account credentials.")
+                print("  [PASS] Authenticated via Service Account credentials.")
             except Exception as sa_err:
-                print(f"  ⚠️ Service account auth attempt failed: {sa_err}")
+                print(f"  [WARN] Service account auth attempt failed: {sa_err}")
                 print(f"     Attempting standard interactive / ADC auth...")
                 ee.Initialize(project=PROJECT_ID)
                 ee_authenticated = True
-                print("  ✅ Authenticated via Application Default Credentials / OAuth token.")
+                print("  [PASS] Authenticated via Application Default Credentials / OAuth token.")
         else:
             # Use local OAuth tokens or Application Default Credentials
             ee.Initialize(project=PROJECT_ID)
             ee_authenticated = True
-            print("  ✅ Authenticated via Application Default Credentials / OAuth token.")
+            print("  [PASS] Authenticated via Application Default Credentials / OAuth token.")
 
         # Quick round-trip check
         server_echo = ee.String("EE_CONNECTION_VERIFIED").getInfo()
         if server_echo == "EE_CONNECTION_VERIFIED":
-            print("  ✅ Server-side round-trip test confirmed.")
+            print("  [PASS] Server-side round-trip test confirmed.")
 
     except Exception as e:
         auth_error = str(e)
         ee_authenticated = False
-        print(f"  ❌ Earth Engine initialization failed.")
+        print(f"  [FAIL] Earth Engine initialization failed.")
         print(f"     Details: {auth_error}")
         print("\n  EARTH_ENGINE_STATUS=NOT_AUTHENTICATED")
         print("\n  To authenticate locally on your development machine:")
@@ -165,7 +165,7 @@ def main():
 
             col_size = s2_col.size().getInfo()
             s2_accessible = True
-            print(f"  ✅ Sentinel-2 collection accessible. Found {col_size} candidate scenes (cloud <= 30%).")
+            print(f"  [PASS] Sentinel-2 collection accessible. Found {col_size} candidate scenes (cloud <= 30%).")
 
             if col_size and col_size > 0:
                 img_list = s2_col.toList(min(col_size, 5))
@@ -223,8 +223,8 @@ def main():
                 live_image_date = img_date_obj.strftime("%Y-%m-%d")
                 cloud_pct = metadata.get("cloud_pct", 0.0)
 
-                print(f"  ✅ Selected clear scene ID: {metadata.get('id')}")
-                print(f"  ✅ Acquisition date: {live_image_date} (Cloud: {cloud_pct:.1f}%)")
+                print(f"  [PASS] Selected clear scene ID: {metadata.get('id')}")
+                print(f"  [PASS] Acquisition date: {live_image_date} (Cloud: {cloud_pct:.1f}%)")
 
                 # Perform NDVI and NDWI calculations
                 print("\n[4/6] Computing server-side NDVI and NDWI over farm boundary...")
@@ -234,18 +234,18 @@ def main():
 
                 if ndvi_mean is not None:
                     ndvi_result_status = f"{ndvi_mean:.2f}"
-                    print(f"  ✅ Real NDVI calculated: mean={ndvi_mean:.2f} (min={reduced_stats.get('ndvi_min'):.2f}, max={reduced_stats.get('ndvi_max'):.2f})")
+                    print(f"  [PASS] Real NDVI calculated: mean={ndvi_mean:.2f} (min={reduced_stats.get('ndvi_min'):.2f}, max={reduced_stats.get('ndvi_max'):.2f})")
                 
                 if ndwi_mean is not None:
                     ndwi_result_status = f"{ndwi_mean:.2f}"
-                    print(f"  ✅ Real NDWI calculated: mean={ndwi_mean:.2f} (canopy water status indicator)")
+                    print(f"  [PASS] Real NDWI calculated: mean={ndwi_mean:.2f} (canopy water status indicator)")
                     print("     [Scientific Note: NDWI is a canopy hydration indicator, NOT volumetric soil moisture.]")
 
                 real_query_success = True
                 water_zone_status = "REAL"
                 overall_result = "LIVE VERIFIED"
             else:
-                print("  ⚠️ No cloud-free Sentinel-2 scenes found in the last 30 days for this boundary.")
+                print("  [WARN] No cloud-free Sentinel-2 scenes found in the last 30 days for this boundary.")
                 print("     Extending date search window to 90 days to verify collection retrieval...")
                 start_date_90 = (now - timedelta(days=90)).strftime("%Y-%m-%d")
                 s2_col_90 = (
@@ -268,12 +268,12 @@ def main():
                     ndwi_result_status = "REAL"
                     water_zone_status = "REAL"
                     overall_result = "LIVE VERIFIED"
-                    print(f"  ✅ Retrieved archive scene ({live_image_date}) from Sentinel-2 collection.")
+                    print(f"  [PASS] Retrieved archive scene ({live_image_date}) from Sentinel-2 collection.")
                 else:
                     overall_result = "AUTHENTICATED"
 
         except Exception as query_err:
-            print(f"  ❌ Error querying Sentinel-2 collection: {query_err}")
+            print(f"  [FAIL] Error querying Sentinel-2 collection: {query_err}")
             s2_accessible = False
             real_query_success = False
             overall_result = "AUTHENTICATED"
@@ -305,9 +305,9 @@ def main():
             print(f"  NDVI Mean:    {pipeline_res.get('ndvi', {}).get('mean')}")
             print(f"  NDWI Mean:    {pipeline_res.get('ndwi', {}).get('mean')}")
         elif pipeline_res.get("sourceStatus") == "UNAVAILABLE":
-            print("  ✅ Correctly reported sourceStatus=UNAVAILABLE without fabricating fake data.")
+            print("  [PASS] Correctly reported sourceStatus=UNAVAILABLE without fabricating fake data.")
     except Exception as pipe_err:
-        print(f"  ⚠️ Pipeline test exception: {pipe_err}")
+        print(f"  [WARN] Pipeline test exception: {pipe_err}")
 
     # ----------------------------------------------------
     # STEP 5: Final Verification Report

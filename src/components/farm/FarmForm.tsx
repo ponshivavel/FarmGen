@@ -139,7 +139,7 @@ export const FarmForm: React.FC<FarmFormProps> = ({
       <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
         <div>
           <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-            <span>{initialData ? '✏️ Edit Farm Profile' : '🌾 Farm Details'}</span>
+            <span>{initialData ? 'Edit Farm Profile' : 'Farm Details'}</span>
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             Configure your crop, soil, and management setup.
@@ -238,7 +238,7 @@ export const FarmForm: React.FC<FarmFormProps> = ({
                   onClick={onStartDrawing}
                   className="px-2.5 py-1 text-xs font-bold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 rounded-lg transition-colors"
                 >
-                  ✏️ Draw on Map
+                  Draw on Map
                 </button>
               )}
             </div>
@@ -367,7 +367,7 @@ export const FarmForm: React.FC<FarmFormProps> = ({
             className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white rounded-xl font-bold text-sm shadow-md transition-all disabled:opacity-50 hover:scale-[1.01]"
           >
             <Save className="w-4 h-4" />
-            <span>{isSubmitting ? 'Saving Farm...' : '💾 Save Farm'}</span>
+            <span>{isSubmitting ? 'Saving Farm...' : 'Save Farm'}</span>
           </button>
 
           {onCancel && (

@@ -135,7 +135,7 @@ function generateClientFallbackPlan(params: IrrigationPlanParams): SmartIrrigati
       dripRunTimeMinutes: dayMins,
       dripRunTimeFormatted: dayMins > 0 ? `${Math.floor(dayMins / 60)} hr ${dayMins % 60} min` : '0 min',
       action: isRainDay ? ('SKIP_RAIN' as const) : ('IRRIGATE' as const),
-      statusBadge: isRainDay ? '🌧️ Skip (Rain)' : '💧 Irrigate',
+      statusBadge: isRainDay ? 'Skip (Rain)' : 'Irrigate',
       timeWindow: isRainDay ? 'Pause (Rain Forecast)' : '06:00 AM - 08:30 AM',
       advisoryNote: isRainDay
         ? 'Rainfall predicted. Drip hold prevents nitrogen leaching and root hypoxia.'

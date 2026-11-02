@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Sprout } from 'lucide-react';
 import { LanguageProvider } from './context/LanguageContext';
 import { Sidebar } from './components/common/Sidebar';
 import { Header } from './components/common/Header';
@@ -10,6 +11,7 @@ import { MarketPage } from './components/pages/MarketPage';
 import { AiAdvisorPage } from './components/pages/AiAdvisorPage';
 import { SettingsPage } from './components/pages/SettingsPage';
 import { AdminDashboardPage } from './components/pages/AdminDashboardPage';
+import { BuyerDashboardPage } from './components/pages/BuyerDashboardPage';
 import { LoginPage } from './components/pages/LoginPage';
 import { RegisterPage } from './components/pages/RegisterPage';
 import { PlaceholderPage } from './components/pages/PlaceholderPage';
@@ -22,9 +24,11 @@ import { signOutFirebase } from './services/firebaseAuthService';
 
 export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
-  const [userRole, setUserRole] = useState<'FARMER' | 'ADMIN' | null>(null);
+  const [userRole, setUserRole] = useState<'FARMER' | 'ADMIN' | 'BUYER' | null>(null);
+  const [buyerUser, setBuyerUser] = useState<any>(null);
   const [isCheckingAuth, setIsCheckingAuth] = useState<boolean>(true);
   const [authView, setAuthView] = useState<'LOGIN' | 'REGISTER'>('LOGIN');
+  const [registerInitialRole, setRegisterInitialRole] = useState<'FARMER' | 'BUYER'>('FARMER');
 
   const [currentRoute, setCurrentRoute] = useState<NavRoute>(() => {
     if (typeof window !== 'undefined' && window.location.pathname === '/admin') {
@@ -36,6 +40,8 @@ export default function App() {
   const [activeFarm, setActiveFarm] = useState<FarmRecord>(SAMPLE_FARM_RECORD);
   const [farmer, setFarmer] = useState<FarmerProfile>(DEFAULT_FARMER);
   const [dataSources, setDataSources] = useState<any>(null);
+  const [settingsInitialTab, setSettingsInitialTab] = useState<'profile' | 'farm' | 'crop' | 'system' | 'danger'>('profile');
+  const [isNewUserSetup, setIsNewUserSetup] = useState<boolean>(false);
 
   useEffect(() => {
     // 1. Verify existing session
@@ -79,16 +85,43 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  const handleLoginSuccess = (role: 'FARMER' | 'ADMIN', userData?: any) => {
+  const handleLoginSuccess = (
+    role: 'FARMER' | 'ADMIN' | 'BUYER',
+    userData?: any,
+    isNewUser?: boolean
+  ) => {
     setIsAuthenticated(true);
     setUserRole(role);
-    if (userData) {
-      setFarmer((prev) => ({ ...prev, ...userData }));
-    }
-    if (role === 'ADMIN') {
+    if (role === 'BUYER') {
+      setBuyerUser(userData);
+      setCurrentRoute('/dashboard');
+    } else if (role === 'ADMIN') {
       handleNavigate('/admin');
     } else {
-      handleNavigate('/dashboard');
+      if (userData) {
+        setFarmer((prev) => ({ ...prev, ...userData }));
+      }
+      const farmerId = userData?.farmer_id || farmer?.farmer_id || 'FARM001';
+      const hasCompletedLandmarks =
+        localStorage.getItem(`farmgen_landmarks_completed_${farmerId}`) === 'true';
+
+      // Next step for new user: must create farm land marks!
+      // Instead of instantly showing dashboard, show the settings page (Farm tab)
+      const requiresLandmarkSetup = Boolean(
+        isNewUser ||
+        userData?.isNewUser ||
+        (!hasCompletedLandmarks && farmerId !== 'FARM001') ||
+        (!hasCompletedLandmarks && (!activeFarm?.boundaryPolygon || activeFarm.boundaryPolygon.length < 3))
+      );
+
+      if (requiresLandmarkSetup) {
+        setIsNewUserSetup(true);
+        setSettingsInitialTab('farm');
+        handleNavigate('/settings');
+      } else {
+        setIsNewUserSetup(false);
+        handleNavigate('/dashboard');
+      }
     }
   };
 
@@ -97,6 +130,9 @@ export default function App() {
     await signOutFirebase();
     setIsAuthenticated(false);
     setUserRole(null);
+    setBuyerUser(null);
+    setIsNewUserSetup(false);
+    setSettingsInitialTab('profile');
     setCurrentRoute('/dashboard');
   };
 
@@ -141,10 +177,10 @@ export default function App() {
   // 1. Initial auth verification splash
   if (isCheckingAuth) {
     return (
-      <div className="min-h-screen bg-[#F8FAF8] flex items-center justify-center p-4">
-        <div className="flex flex-col items-center gap-3 text-slate-500">
-          <div className="w-10 h-10 rounded-2xl bg-emerald-600 flex items-center justify-center text-white shadow-md animate-pulse">
-            🌱
+      <div className="min-h-screen bg-[#F8FAF8] flex items-center justify-center p-4 text-slate-800">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-12 h-12 rounded-2xl bg-emerald-600 flex items-center justify-center text-white shadow-md animate-pulse">
+            <Sprout className="w-6 h-6 text-white" />
           </div>
           <span className="text-xs font-semibold tracking-wide text-slate-600">
             Initializing FarmGen...
@@ -161,18 +197,22 @@ export default function App() {
         <RegisterPage
           onRegisterSuccess={handleLoginSuccess}
           onNavigateToLogin={() => setAuthView('LOGIN')}
+          initialRole={registerInitialRole}
         />
       );
     }
     return (
       <LoginPage
         onLoginSuccess={handleLoginSuccess}
-        onNavigateToRegister={() => setAuthView('REGISTER')}
+        onNavigateToRegister={(role?: 'FARMER' | 'BUYER') => {
+          if (role) setRegisterInitialRole(role);
+          setAuthView('REGISTER');
+        }}
       />
     );
   }
 
-  // 3. Admin user: isolated private Admin Dashboard (farmers never see this)
+  // 3. Admin user: isolated private Admin Dashboard
   if (userRole === 'ADMIN') {
     return (
       <div id="farmgen-admin-root" className="min-h-screen bg-[#F8FAF8] text-slate-800 p-4 sm:p-6 lg:p-8 font-sans">
@@ -181,10 +221,15 @@ export default function App() {
     );
   }
 
-  // 4. Farmer user: 100% locked, authentic existing FarmGen UI (Sidebar, Header, Dashboard)
+  // 4. Buyer user: dedicated Commercial Buyer Marketplace portal
+  if (userRole === 'BUYER') {
+    return <BuyerDashboardPage onLogout={handleLogout} buyerUser={buyerUser} />;
+  }
+
+  // 5. Farmer user: authentic FarmGen UI
   return (
     <LanguageProvider>
-      <div id="farmgen-app-root" className="min-h-screen bg-[#F8FAF8] text-slate-800 flex flex-col font-sans">
+      <div id="farmgen-app-root" className="min-h-screen bg-[#F8FAF8] text-slate-800 flex flex-col font-sans selection:bg-emerald-500/20 selection:text-emerald-900">
         {/* Sidebar Navigation (No admin controls) */}
         <Sidebar
           currentRoute={currentRoute === '/admin' ? '/dashboard' : currentRoute}
@@ -237,6 +282,8 @@ export default function App() {
                 onNavigate={handleNavigate}
                 onFarmUpdated={(updated) => setActiveFarm(updated)}
                 onFarmerUpdated={(updatedFarmer) => setFarmer(updatedFarmer)}
+                initialTab={settingsInitialTab}
+                isNewUserSetup={isNewUserSetup}
               />
             ) : (
               <PlaceholderPage

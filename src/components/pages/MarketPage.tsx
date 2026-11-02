@@ -14,6 +14,8 @@ import {
   Sliders,
   CheckCircle2,
   Info,
+  Users,
+  MapPin,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -56,6 +58,9 @@ export const MarketPage: React.FC<MarketPageProps> = ({ currentFarm, onNavigate 
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [marketData, setMarketData] = useState<any>(null);
+  const [referenceRates, setReferenceRates] = useState<any[]>([]);
+  const [buyerDemands, setBuyerDemands] = useState<any[]>([]);
+  const [loadingDemands, setLoadingDemands] = useState<boolean>(false);
 
   const fetchMarketIntelligence = async (force = false) => {
     if (!selectedCrop.trim()) {
@@ -97,8 +102,36 @@ export const MarketPage: React.FC<MarketPageProps> = ({ currentFarm, onNavigate 
     }
   };
 
+  const fetchSupplementaryMarketData = async () => {
+    setLoadingDemands(true);
+    try {
+      // 1. Fetch admin-published reference prices from backend
+      const refRes = await fetch(`/api/market/reference-rates?crop=${encodeURIComponent(selectedCrop.trim())}&market=${encodeURIComponent(selectedMarket.trim())}`);
+      if (refRes.ok) {
+        const refData = await refRes.json();
+        setReferenceRates(Array.isArray(refData) ? refData : []);
+      }
+
+      // 2. Fetch authenticated matching buyer demands
+      const token = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('farmgen_auth_token') : null;
+      const headers: Record<string, string> = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const demandRes = await fetch(`/api/market/buyer-demands?crop=${encodeURIComponent(selectedCrop.trim())}&district=${encodeURIComponent(selectedDistrict.trim())}`, { headers });
+      if (demandRes.ok) {
+        const demandData = await demandRes.json();
+        setBuyerDemands(demandData.demands || []);
+      }
+    } catch (err) {
+      console.warn('Error fetching supplementary market rates/demands:', err);
+    } finally {
+      setLoadingDemands(false);
+    }
+  };
+
   useEffect(() => {
     fetchMarketIntelligence(false);
+    fetchSupplementaryMarketData();
   }, [selectedCrop, selectedState, selectedDistrict, selectedMarket, demoMode]);
 
   const rec = marketData?.recommendation;
@@ -139,42 +172,53 @@ export const MarketPage: React.FC<MarketPageProps> = ({ currentFarm, onNavigate 
         return {
           bg: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-950',
           badgeBg: 'bg-emerald-600 text-white',
-          icon: '🟢',
-          title: 'SELL NOW',
+          icon: CheckCircle2,
+          iconColor: 'text-emerald-600',
+          title: 'Sell Now',
           description:
-            'Favorable selling window or downward price pressure detected. Consider marketing harvest-ready produce to secure current price levels.',
+            'Good selling price available. Consider selling harvest-ready produce to secure current price levels.',
         };
       case 'HOLD':
         return {
           bg: 'bg-blue-500/10 border-blue-500/30 text-blue-950',
           badgeBg: 'bg-blue-600 text-white',
-          icon: '🔵',
-          title: 'HOLD / WAIT',
+          icon: Clock,
+          iconColor: 'text-blue-600',
+          title: 'Wait / Hold Produce',
           description:
-            'Positive price momentum detected. If crop stage, storage life, and weather permit, holding may yield better price realization.',
+            'Prices are increasing. If crop maturity and storage allow, waiting may yield a higher return.',
         };
       case 'MONITOR':
         return {
           bg: 'bg-amber-500/10 border-amber-500/30 text-amber-950',
           badgeBg: 'bg-amber-600 text-white',
-          icon: '🟡',
-          title: 'MONITOR',
+          icon: AlertCircle,
+          iconColor: 'text-amber-600',
+          title: 'Monitor Market',
           description:
-            'Market is consolidating or prices are near plateau. Monitor local mandi arrivals and daily price updates closely.',
+            'Prices are currently stable. Watch daily mandi arrivals before bringing produce to market.',
         };
       default:
         return {
           bg: 'bg-slate-500/10 border-slate-500/30 text-slate-950',
           badgeBg: 'bg-slate-600 text-white',
-          icon: '⚪',
-          title: 'INSUFFICIENT DATA',
+          icon: HelpCircle,
+          iconColor: 'text-slate-600',
+          title: 'More Information Needed',
           description:
-            'Historical mandi price series is limited. Verify with nearby APMC market bulletin before making liquidation decisions.',
+            'Check current mandi prices with your local market before selling.',
         };
     }
   };
 
+  const getTrendFriendlyText = (status: string, pctChange?: number) => {
+    if (status === 'RISING' || (pctChange && pctChange > 1)) return 'Price increased';
+    if (status === 'FALLING' || (pctChange && pctChange < -1)) return 'Price decreased';
+    return 'Price remained stable';
+  };
+
   const currentTheme = getDecisionTheme(rec?.decision || 'MONITOR');
+  const DecisionIcon = currentTheme.icon;
 
   return (
     <div id="market-page-container" className="space-y-6 max-w-7xl mx-auto pb-12">
@@ -189,13 +233,14 @@ export const MarketPage: React.FC<MarketPageProps> = ({ currentFarm, onNavigate 
               Dashboard
             </button>
             <span>/</span>
-            <span className="text-slate-800 font-semibold">Market Intelligence</span>
+            <span className="text-slate-800 font-semibold">Market Prices</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-            <span>📈</span> Market Intelligence &amp; Selling Decisions
+            <TrendingUp className="w-7 h-7 text-emerald-600 inline shrink-0" />
+            <span>Market Prices</span>
           </h1>
           <p className="text-sm text-slate-600 mt-1 max-w-2xl">
-            Real-time APMC Mandi rates, 7-day modal price trend modeling, regional mandi arbitrage comparison, and rule-based agronomic selling recommendations.
+            Wholesale mandi rates, 7-day price trends, and selling advice for your harvest.
           </p>
         </div>
 
@@ -298,6 +343,7 @@ export const MarketPage: React.FC<MarketPageProps> = ({ currentFarm, onNavigate 
       )}
 
       {/* Primary Selling Decision Banner */}
+      {/* Primary Selling Advice Banner */}
       {rec && (
         <div
           id="selling-decision-card"
@@ -305,32 +351,37 @@ export const MarketPage: React.FC<MarketPageProps> = ({ currentFarm, onNavigate 
         >
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200/60">
             <div className="flex items-center gap-3">
-              <span className="text-3xl">{currentTheme.icon}</span>
+              <DecisionIcon className={`w-8 h-8 shrink-0 ${currentTheme.iconColor}`} />
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className={`px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wide ${currentTheme.badgeBg}`}>
                     {currentTheme.title}
                   </span>
                   <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700">
-                    Confidence: <strong>{rec.confidence}</strong>
+                    Trend: <strong>{getTrendFriendlyText(trend?.trendStatus, trend?.percentageChange)}</strong>
                   </span>
-                  {marketData?.isDemo && (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-900">
-                      DEMO MODE
-                    </span>
-                  )}
                 </div>
                 <h2 className="text-lg font-bold text-slate-900 mt-1">
-                  Harvest Selling Advisory for {selectedCrop}
+                  Selling Advice for {selectedCrop}
                 </h2>
               </div>
             </div>
 
-            {/* Quick summary metric */}
+            {/* Price Per KG and Quintal (100 kg) display */}
             <div className="flex items-center gap-4 bg-white px-4 py-2.5 rounded-xl border border-slate-200/80 shadow-2xs">
               <div>
                 <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                  Current Modal Price
+                  Price per kg
+                </span>
+                <span className="text-lg font-extrabold text-emerald-800">
+                  ₹{trend?.currentModalPrice ? (trend.currentModalPrice / 100).toFixed(2) : '—'}
+                  <span className="text-xs font-normal text-slate-500 ml-1">/ kg</span>
+                </span>
+              </div>
+              <div className="h-8 w-px bg-slate-200" />
+              <div>
+                <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                  Price per quintal (100 kg)
                 </span>
                 <span className="text-lg font-extrabold text-slate-900">
                   ₹{trend?.currentModalPrice?.toLocaleString('en-IN') || '—'}
@@ -339,7 +390,7 @@ export const MarketPage: React.FC<MarketPageProps> = ({ currentFarm, onNavigate 
               </div>
               <div className="h-8 w-px bg-slate-200" />
               <div>
-                <span className="text-[10px] uppercase font-bold text-slate-400 block">7-Day Delta</span>
+                <span className="text-[10px] uppercase font-bold text-slate-400 block">7-Day Change</span>
                 <span
                   className={`text-sm font-extrabold flex items-center gap-0.5 ${
                     (trend?.percentageChange || 0) >= 0 ? 'text-emerald-700' : 'text-rose-600'
@@ -350,50 +401,43 @@ export const MarketPage: React.FC<MarketPageProps> = ({ currentFarm, onNavigate 
                   ) : (
                     <TrendingDown className="w-3.5 h-3.5" />
                   )}
-                  {trend?.percentageChange ? `${trend.percentageChange >= 0 ? '+' : ''}${trend.percentageChange}%` : '—'}
+                  {trend?.percentageChange ? `${trend.percentageChange >= 0 ? '+' : ''}${trend.percentageChange}%` : '0%'}
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Detailed Decision Explanation */}
+          {/* 3 Clear Farmer Questions */}
           <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="md:col-span-2 space-y-2">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                Agronomic &amp; Market Rationale:
-              </h4>
-              <p className="text-xs sm:text-sm text-slate-800 leading-relaxed font-medium">
-                {rec.explanation}
+            <div className="p-3.5 rounded-xl bg-white/90 border border-slate-200/80 space-y-1 text-xs">
+              <span className="font-bold text-slate-900 block text-xs">
+                1. Why is this advice given?
+              </span>
+              <p className="text-slate-700 leading-relaxed">
+                {rec.reason || rec.explanation}
               </p>
-              {rec.reason && (
-                <div className="p-2.5 rounded-lg bg-white/80 border border-slate-200/60 text-xs text-slate-600 flex items-start gap-2">
-                  <Info className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
-                  <span>{rec.reason}</span>
-                </div>
-              )}
             </div>
 
-            {/* Decision Factors */}
-            <div className="p-3.5 rounded-xl bg-white/90 border border-slate-200/80 space-y-2 text-xs">
-              <span className="font-bold text-slate-800 block text-[11px] uppercase">
-                Model Evaluation Signals:
+            <div className="p-3.5 rounded-xl bg-white/90 border border-slate-200/80 space-y-1 text-xs">
+              <span className="font-bold text-slate-900 block text-xs">
+                2. What should you do?
               </span>
-              <div className="flex justify-between py-1 border-b border-slate-100">
-                <span className="text-slate-500">Price Trend:</span>
-                <span className="font-bold text-slate-900">{trend?.trendStatus || 'N/A'}</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-slate-100">
-                <span className="text-slate-500">7-Day Mean Price:</span>
-                <span className="font-bold text-slate-900">₹{trend?.averagePrice?.toLocaleString('en-IN') || '—'}/qtl</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-slate-100">
-                <span className="text-slate-500">7-Day Peak:</span>
-                <span className="font-bold text-slate-900">₹{trend?.maxPrice?.toLocaleString('en-IN') || '—'}/qtl</span>
-              </div>
-              <div className="flex justify-between py-1">
-                <span className="text-slate-500">Data Points:</span>
-                <span className="font-bold text-slate-900">{trend?.historicalDataPoints || 0} Mandi Days</span>
-              </div>
+              <p className="text-slate-700 leading-relaxed">
+                {currentTheme.description}
+              </p>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-white/90 border border-slate-200/80 space-y-1 text-xs">
+              <span className="font-bold text-slate-900 block text-xs">
+                3. When to sell?
+              </span>
+              <p className="text-slate-700 leading-relaxed">
+                {rec.decision === 'SELL_NOW'
+                  ? 'Sell within 2 to 3 days to secure current favorable rates.'
+                  : rec.decision === 'HOLD'
+                  ? 'Wait 3 to 5 days if crop quality and storage allow.'
+                  : 'Check daily mandi rates and market arrivals before bulk harvesting.'}
+              </p>
             </div>
           </div>
         </div>
@@ -407,7 +451,7 @@ export const MarketPage: React.FC<MarketPageProps> = ({ currentFarm, onNavigate 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
               <div>
                 <h3 className="text-base font-bold text-slate-900">
-                  7-Day Mandi Price Trajectory (INR/Quintal)
+                  7-Day Price Trend (₹ per Quintal)
                 </h3>
                 <p className="text-xs text-slate-500">
                   Daily wholesale arrival modal rates at {selectedMarket} APMC
@@ -428,7 +472,7 @@ export const MarketPage: React.FC<MarketPageProps> = ({ currentFarm, onNavigate 
                     {trend.trendStatus === 'RISING' && <TrendingUp className="w-3.5 h-3.5 text-emerald-700" />}
                     {trend.trendStatus === 'FALLING' && <TrendingDown className="w-3.5 h-3.5 text-rose-600" />}
                     {trend.trendStatus === 'STABLE' && <Minus className="w-3.5 h-3.5 text-slate-600" />}
-                    <span>{trend.trendStatus}</span>
+                    <span>{getTrendFriendlyText(trend.trendStatus, trend.percentageChange)}</span>
                   </span>
                 </div>
               )}
@@ -606,6 +650,141 @@ export const MarketPage: React.FC<MarketPageProps> = ({ currentFarm, onNavigate 
             <strong className="text-slate-700">Cost Advisory:</strong> Always deduct transport, loading, and market cess expenses before traveling to higher-paying mandis.
           </div>
         </div>
+      </div>
+
+      {/* Official Admin Reference Rates vs Live Market Rates */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <div>
+            <div className="flex items-center gap-2">
+              <Building2 className="w-5 h-5 text-blue-700 shrink-0" />
+              <h3 className="text-base font-bold text-slate-900">
+                Official Admin-Managed Reference Rates
+              </h3>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                Database Verified
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Authorized government &amp; departmental benchmark prices for {selectedCrop} in {selectedMarket}.
+            </p>
+          </div>
+          <span className="text-xs text-slate-400 font-medium">
+            {referenceRates.length} published record{referenceRates.length !== 1 ? 's' : ''}
+          </span>
+        </div>
+
+        {referenceRates.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {referenceRates.map((r: any) => (
+              <div
+                key={r.rate_id}
+                className="p-4 rounded-xl border border-blue-100 bg-blue-50/30 space-y-2"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-900">{r.crop}</span>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-100 text-blue-800">
+                    {r.market || selectedMarket}
+                  </span>
+                </div>
+                <div className="text-xl font-black text-slate-900">
+                  ₹{Number(r.price).toLocaleString('en-IN')}{' '}
+                  <span className="text-xs font-normal text-slate-500">/{r.unit || 'quintal'}</span>
+                </div>
+                <div className="text-[11px] text-slate-500 flex flex-col gap-0.5 pt-1 border-t border-blue-100">
+                  <span>Source: <strong className="text-slate-700">{r.source || 'Admin Department'}</strong></span>
+                  <span>Published: <strong className="text-slate-700">{r.publication_date || r.updated_at}</strong></span>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-500">
+            No admin-managed reference rate currently published for {selectedCrop} in {selectedMarket}.
+          </div>
+        )}
+      </div>
+
+      {/* Matching Commercial Buyer Demands Section */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <div>
+            <div className="flex items-center gap-2">
+              <Users className="w-5 h-5 text-emerald-700 shrink-0" />
+              <h3 className="text-base font-bold text-slate-900">
+                Active Commercial Buyer Demands
+              </h3>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                Direct Market Linking
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Verified buyers seeking procurement of {selectedCrop} in {selectedDistrict} and nearby yards.
+            </p>
+          </div>
+          <span className="text-xs text-slate-400 font-medium">
+            {buyerDemands.length} active demand offer{buyerDemands.length !== 1 ? 's' : ''}
+          </span>
+        </div>
+
+        {buyerDemands.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {buyerDemands.map((d: any) => (
+              <div
+                key={d.listing_id}
+                className="p-4 rounded-xl border border-emerald-100 bg-emerald-50/20 space-y-2.5 flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-900">{d.crop} {d.variety ? `(${d.variety})` : ''}</span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800">
+                      {d.quality_grade || 'Standard Grade'}
+                    </span>
+                  </div>
+
+                  <div className="mt-2 flex items-baseline justify-between">
+                    <div>
+                      <span className="text-[10px] text-slate-400 uppercase font-semibold block">Offered Price</span>
+                      <span className="text-lg font-black text-emerald-800">
+                        ₹{Number(d.offered_price).toLocaleString('en-IN')}
+                        <span className="text-xs font-normal text-slate-500"> /{d.price_unit || 'quintal'}</span>
+                      </span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[10px] text-slate-400 uppercase font-semibold block">Volume Needed</span>
+                      <span className="text-sm font-bold text-slate-800">
+                        {d.quantity} {d.quantity_unit || 'quintals'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-2 text-[11px] text-slate-600 space-y-1">
+                    <p className="truncate flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 inline" /><span>{d.delivery_location}</span></p>
+                    {d.notes && <p className="text-slate-500 italic text-[10px]">&quot;{d.notes}&quot;</p>}
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-emerald-100/80 flex items-center justify-between text-[11px]">
+                  <span className="text-slate-500">Buyer: <strong className="text-slate-800">{d.buyer_name || 'Registered Buyer'}</strong></span>
+                  {d.contact_phone ? (
+                    <a
+                      href={`tel:${d.contact_phone}`}
+                      className="px-2 py-1 rounded bg-emerald-600 text-white font-semibold text-[10px] hover:bg-emerald-700 transition"
+                    >
+                      Call Buyer
+                    </a>
+                  ) : (
+                    <span className="text-slate-400 text-[10px]">Contact Protected</span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-500">
+            No active buyer demand listings found matching {selectedCrop}. New procurement requests appear when published by verified commercial buyers.
+          </div>
+        )}
       </div>
 
       {/* System Integrity & Data Transparency Card */}

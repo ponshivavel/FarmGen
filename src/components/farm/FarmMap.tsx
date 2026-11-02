@@ -14,6 +14,9 @@ import {
   AlertCircle,
   Undo2,
   Plus,
+  Satellite,
+  Map as MapIcon,
+  Sprout,
 } from 'lucide-react';
 import { calculateGeodesicArea, convertArea, calculatePolygonCenter } from '../../utils/geoUtils';
 import { POPULAR_LOCATIONS } from '../../config/constants';
@@ -698,7 +701,7 @@ export const FarmMap: React.FC<FarmMapProps> = ({
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              🛰️ Satellite
+              <span className="inline-flex items-center gap-1.5"><Satellite className="w-3.5 h-3.5" /> Satellite</span>
             </button>
             <button
               type="button"
@@ -709,7 +712,7 @@ export const FarmMap: React.FC<FarmMapProps> = ({
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              🗺️ Map
+              <span className="inline-flex items-center gap-1.5"><MapIcon className="w-3.5 h-3.5" /> Map</span>
             </button>
           </div>
         </div>
@@ -725,9 +728,9 @@ export const FarmMap: React.FC<FarmMapProps> = ({
           <button
             type="button"
             onClick={() => setGeoError(null)}
-            className="text-amber-700 hover:text-amber-900 font-semibold p-1"
+            className="text-amber-700 hover:text-amber-900 font-semibold p-1 flex items-center justify-center"
           >
-            ✕
+            <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
@@ -811,8 +814,8 @@ export const FarmMap: React.FC<FarmMapProps> = ({
       {editNotice && (
         <div className="px-4 py-1.5 bg-slate-900 text-white text-xs flex items-center justify-between">
           <span>{editNotice}</span>
-          <button type="button" onClick={() => setEditNotice(null)} className="text-slate-400 hover:text-white ml-2">
-            ✕
+          <button type="button" onClick={() => setEditNotice(null)} className="text-slate-400 hover:text-white ml-2 flex items-center justify-center">
+            <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
@@ -824,8 +827,8 @@ export const FarmMap: React.FC<FarmMapProps> = ({
         {/* Floating Area & Boundary Stats Badge */}
         {currentPoints.length >= 3 && (
           <div className="absolute top-3 left-3 z-10 bg-white/95 backdrop-blur-xs px-3.5 py-2.5 rounded-xl border border-slate-200 shadow-md flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-700 text-base">
-              🌾
+            <div className="w-8 h-8 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-700">
+              <Sprout className="w-4 h-4" />
             </div>
             <div>
               <div className="text-[10px] uppercase font-bold tracking-wider text-slate-500">

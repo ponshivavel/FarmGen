@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   AlertTriangle,
   RefreshCw,
+  Check,
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { ModernFarmMap } from '../dashboard/ModernFarmMap';
@@ -327,14 +328,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
               {getGreeting()}
             </h2>
-            <p className="text-sm text-slate-500 mt-1">
-              {t('farmOverviewSubtitle')}
-            </p>
           </div>
 
-          {/* Farm Switcher & Provenance Button */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            {farmList.length > 1 && (
+          {/* Farm Switcher */}
+          {farmList.length > 1 && (
+            <div className="flex flex-wrap items-center gap-2.5">
               <div className="relative inline-flex items-center">
                 <select
                   value={farm.id || (farm as any).farm_id}
@@ -354,20 +352,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 </select>
                 <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 pointer-events-none" />
               </div>
-            )}
-
-            {/* Compact Provenance Pill */}
-            <button
-              type="button"
-              onClick={() => setIsSourcesModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition shadow-2xs"
-              title="Click to view data sources and verification"
-            >
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="hidden sm:inline">Data Sources:</span>
-              <span className="font-bold">Live Open-Meteo • Sentinel-2</span>
-            </button>
-          </div>
+            </div>
+          )}
         </div>
 
         {/* Compact Summary Items loaded from backend FarmState */}
@@ -433,11 +419,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             <span className="text-[11px] font-semibold uppercase text-slate-400 block tracking-wider">
               {t('boundaryLayer')}
             </span>
-            <span className="text-xs font-bold text-emerald-700 block mt-0.5">
-              ✓ Saved Boundary
+            <span className="text-xs font-bold text-emerald-700 flex items-center gap-1 mt-0.5">
+              <Check className="w-3.5 h-3.5 shrink-0" />
+              <span>Saved Boundary</span>
             </span>
             <span className="text-[10px] text-slate-500 block">
-              {farm.boundaryPolygon?.length || 0} vertices
+              {farm.boundaryPolygon?.length || 0} boundary points
             </span>
           </div>
         </div>

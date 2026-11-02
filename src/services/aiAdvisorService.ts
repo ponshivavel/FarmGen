@@ -133,11 +133,11 @@ export async function fetchDailySummary(
       status: 'degraded',
       summary:
         "TODAY'S FARM SUMMARY\n\n" +
-        '🌱 Crop:\nVegetative indices are stable.\n\n' +
-        '💧 Water:\nReview your smart irrigation card for today.\n\n' +
-        '🌦️ Weather:\nCheck local weather updates.\n\n' +
-        '📈 Market:\nTrack local APMC Mandi rates.\n\n' +
-        '⚠️ Note:\nSatellite NDWI is a canopy water-status indicator and is not direct soil moisture.',
+        'Crop:\nVegetative indices are stable.\n\n' +
+        'Water:\nReview your smart irrigation card for today.\n\n' +
+        'Weather:\nCheck local weather updates.\n\n' +
+        'Market:\nTrack local APMC Mandi rates.\n\n' +
+        'Note:\nSatellite NDWI is a canopy water-status indicator and is not direct soil moisture.',
       cropStatus: 'Vegetative growth tracked via Sentinel-2.',
       waterStatus: 'Irrigation schedule active.',
       weatherStatus: 'Forecast observed via Open-Meteo.',

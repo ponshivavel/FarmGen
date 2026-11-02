@@ -213,3 +213,70 @@ export async function logoutAdmin(): Promise<void> {
   }
   clearAdminToken();
 }
+
+export interface AdminMarketRateRecord {
+  rate_id: string;
+  crop: string;
+  market: string;
+  district?: string;
+  state?: string;
+  modal_price: number;
+  min_price?: number;
+  max_price?: number;
+  unit?: string;
+  currency?: string;
+  source?: string;
+  status?: string;
+  publication_date: string;
+  notes?: string;
+  created_by?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export async function fetchAdminMarketRates(crop?: string, market?: string): Promise<AdminMarketRateRecord[]> {
+  const token = getAdminToken();
+  if (!token) throw new Error('Unauthorized: Admin authentication token required');
+  const params = new URLSearchParams();
+  if (crop) params.set('crop', crop);
+  if (market) params.set('market', market);
+
+  const res = await fetch(`/api/admin/market-rates?${params.toString()}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    if (res.status === 401 || res.status === 403) throw new Error('Admin authorization required');
+    throw new Error('Failed to fetch admin reference rates');
+  }
+  return await res.json();
+}
+
+export async function saveAdminMarketRate(rateData: Partial<AdminMarketRateRecord>): Promise<{ success: boolean; rate?: any; error?: string }> {
+  const token = getAdminToken();
+  if (!token) throw new Error('Unauthorized: Admin authentication token required');
+
+  const res = await fetch('/api/admin/market-rates', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(rateData),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    return { success: false, error: data.detail || data.error || 'Failed to save reference rate' };
+  }
+  return { success: true, rate: data.rate };
+}
+
+export async function deleteAdminMarketRate(rateId: string): Promise<boolean> {
+  const token = getAdminToken();
+  if (!token) throw new Error('Unauthorized: Admin authentication token required');
+
+  const res = await fetch(`/api/admin/market-rates?rate_id=${encodeURIComponent(rateId)}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return res.ok;
+}

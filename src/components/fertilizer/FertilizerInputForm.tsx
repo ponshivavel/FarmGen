@@ -118,9 +118,9 @@ export const FertilizerInputForm: React.FC<Props> = ({
                 : 'bg-slate-100 text-slate-700 border-slate-300'
             }`}
           >
-            <option value="PLANTED">🌱 PLANTED (Active Crop)</option>
-            <option value="NOT_PLANTED">⏳ NOT PLANTED (Preparation)</option>
-            <option value="HARVESTED">🌾 HARVESTED (Completed)</option>
+            <option value="PLANTED">PLANTED (Active Crop)</option>
+            <option value="NOT_PLANTED">NOT PLANTED (Preparation)</option>
+            <option value="HARVESTED">HARVESTED (Completed)</option>
           </select>
         </div>
       </div>

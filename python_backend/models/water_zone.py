@@ -51,6 +51,8 @@ class WaterStatus(str, Enum):
     ADEQUATE = "ADEQUATE"
     MODERATE = "MODERATE"
     LOW = "LOW"
+    INSUFFICIENT_DATA = "INSUFFICIENT_DATA"
+    UNVERIFIED = "UNVERIFIED"
     UNKNOWN = "UNKNOWN"
 
 class IrrigationPriority(str, Enum):
@@ -74,7 +76,14 @@ class WaterZoneGeometry(BaseModel):
 class WaterZoneProperties(BaseModel):
     zone_id: str = Field(..., description="Unique zone identifier e.g. Z01")
     ndvi: Optional[float] = Field(default=None, description="Normalized Difference Vegetation Index (B8-B4)/(B8+B4)")
-    ndwi: Optional[float] = Field(default=None, description="Normalized Difference Water Index (B3-B8)/(B3+B8)")
+    ndmi: Optional[float] = Field(default=None, description="Normalized Difference Moisture Index (B8-B11)/(B8+B11)")
+    ndwi: Optional[float] = Field(default=None, description="Backward-compatible alias for NDMI")
+    index_name: str = Field(default="NDMI", description="Spectral index name")
+    formula: str = Field(default="(B8 - B11) / (B8 + B11)", description="Mathematical formula of spectral index")
+    native_resolution_note: str = Field(
+        default="B8 NIR native 10m; B11 SWIR-1 native 20m resampled to 10m",
+        description="Explicit note distinguishing native resolution from composite resampling",
+    )
     water_status: WaterStatus = Field(default=WaterStatus.UNKNOWN, description="Canopy water status indicator")
     irrigation_priority: IrrigationPriority = Field(default=IrrigationPriority.UNKNOWN, description="Spatial irrigation priority level")
     recommendation: str = Field(..., description="Actionable agronomic guidance for this zone")
@@ -86,15 +95,17 @@ class WaterZoneProperties(BaseModel):
     isDemo: Optional[bool] = Field(default=None, description="Boolean flag indicating demo mode")
     is_demo: Optional[bool] = Field(default=None, description="Snake_case boolean flag indicating demo mode")
     ndvi_previous: Optional[float] = Field(default=None, description="Prior cycle NDVI if temporal history exists")
-    ndwi_previous: Optional[float] = Field(default=None, description="Prior cycle NDWI if temporal history exists")
+    ndmi_previous: Optional[float] = Field(default=None, description="Prior cycle NDMI if temporal history exists")
+    ndwi_previous: Optional[float] = Field(default=None, description="Prior cycle NDWI alias if temporal history exists")
     ndvi_change: Optional[float] = Field(default=None, description="Temporal delta: current_ndvi - previous_ndvi")
-    ndwi_change: Optional[float] = Field(default=None, description="Temporal delta: current_ndwi - previous_ndwi")
+    ndmi_change: Optional[float] = Field(default=None, description="Temporal delta: current_ndmi - previous_ndmi")
+    ndwi_change: Optional[float] = Field(default=None, description="Temporal delta NDWI alias")
     previous_data_available: bool = Field(default=False, description="Whether previous imagery was available for comparison")
     area_sqm: Optional[float] = Field(default=None, description="Zone area in square meters")
     area_acres: Optional[float] = Field(default=None, description="Zone area in acres")
     water_status_indicator: Optional[str] = Field(default=None, description="Vegetation / canopy hydration label")
     soil_moisture_claim: str = Field(
-        default="NDWI is a vegetation/canopy water-status indicator and is not volumetric soil moisture or a direct soil-moisture percentage.",
+        default="NDMI is a vegetation/canopy water-status indicator (B8 NIR & B11 SWIR-1) and is not volumetric soil moisture or a direct soil-moisture percentage. Zone ratings represent relative intra-field canopy moisture variations, not calibrated root-zone drought.",
         description="Scientific disclaimer distinguishing canopy water status from soil moisture",
     )
 
@@ -108,6 +119,7 @@ class WaterZoneSummary(BaseModel):
     priority_counts: Dict[str, int] = Field(default_factory=dict)
     status_counts: Dict[str, int] = Field(default_factory=dict)
     mean_ndvi: Optional[float] = None
+    mean_ndmi: Optional[float] = None
     mean_ndwi: Optional[float] = None
 
 class WaterZoneResponse(BaseModel):
@@ -120,6 +132,8 @@ class WaterZoneResponse(BaseModel):
     variety: Optional[str] = None
     growth_stage: Optional[str] = None
     zone_size_meters: int = 10
+    index_name: str = "NDMI"
+    formula: str = "(B8 - B11) / (B8 + B11)"
     analysis_date: Optional[str] = None
     data_source: str = "Sentinel-2 / Google Earth Engine"
     source_status: str = SourceStatus.UNAVAILABLE.value

@@ -165,7 +165,7 @@ export function getDemoWeatherData(lat: number, lng: number, locationName = 'Kar
       condition: 'Partly Cloudy',
       description: 'Partly cloudy with sunny intervals',
       icon: 'cloud-sun',
-      emoji: '⛅',
+      emoji: '',
     },
     {
       dayName: 'Tomorrow',
@@ -182,7 +182,7 @@ export function getDemoWeatherData(lat: number, lng: number, locationName = 'Kar
       condition: 'Slight Rain',
       description: 'Light scattered rain showers',
       icon: 'rain',
-      emoji: '🌧️',
+      emoji: '',
     },
     {
       dayName: 'Fri',
@@ -199,7 +199,7 @@ export function getDemoWeatherData(lat: number, lng: number, locationName = 'Kar
       condition: 'Mainly Clear',
       description: 'Mainly clear sky with slight cloud cover',
       icon: 'cloud-sun',
-      emoji: '🌤️',
+      emoji: '',
     },
     {
       dayName: 'Sat',
@@ -216,7 +216,7 @@ export function getDemoWeatherData(lat: number, lng: number, locationName = 'Kar
       condition: 'Clear Sky',
       description: 'Mainly sunny and clear sky',
       icon: 'sun',
-      emoji: '☀️',
+      emoji: '',
     },
     {
       dayName: 'Sun',
@@ -233,7 +233,7 @@ export function getDemoWeatherData(lat: number, lng: number, locationName = 'Kar
       condition: 'Light Drizzle',
       description: 'Light intermittent drizzle',
       icon: 'cloud-drizzle',
-      emoji: '🌦️',
+      emoji: '',
     },
     {
       dayName: 'Mon',
@@ -250,7 +250,7 @@ export function getDemoWeatherData(lat: number, lng: number, locationName = 'Kar
       condition: 'Light Rain Showers',
       description: 'Scattered slight rain showers',
       icon: 'rain',
-      emoji: '🌦️',
+      emoji: '',
     },
     {
       dayName: 'Tue',
@@ -267,7 +267,7 @@ export function getDemoWeatherData(lat: number, lng: number, locationName = 'Kar
       condition: 'Partly Cloudy',
       description: 'Partly cloudy with sunny intervals',
       icon: 'cloud-sun',
-      emoji: '⛅',
+      emoji: '',
     },
   ];
 
@@ -284,7 +284,7 @@ export function getDemoWeatherData(lat: number, lng: number, locationName = 'Kar
       condition: 'Partly Cloudy',
       description: 'Partly cloudy with sunny intervals',
       icon: 'cloud-sun',
-      emoji: '⛅',
+      emoji: '',
       time: new Date().toISOString(),
       updatedAtFormatted: nowStr,
     },

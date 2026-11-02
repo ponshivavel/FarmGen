@@ -23,6 +23,34 @@ logger = logging.getLogger("farmgen.database")
 
 SQLITE_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "farmgen_data.db")
 DEFAULT_LOCAL_PG_URL = "postgresql://postgres:farmgen@127.0.0.1:5432/farmgen"
+SUPABASE_URL = os.getenv("SUPABASE_URL", "https://dowaixtorrqffamavxoq.supabase.co").rstrip("/")
+SUPABASE_SECRET = (
+    os.getenv("SUPABASE_SECRET_KEY")
+    or os.getenv("SUPABASE_SERVICE_ROLE_KEY")
+    or "sb_secret_kavoQilRxU7BEIiwY0pRFg_bUovzo7n"
+)
+
+
+def supabase_sync_record(table: str, data: Dict[str, Any]):
+    if not SUPABASE_URL or not SUPABASE_SECRET or os.getenv("DISABLE_SUPABASE_SYNC", "").lower() in ("1", "true"):
+        return
+    try:
+        import urllib.request
+        clean_data = {k: v for k, v in data.items() if v is not None}
+        req = urllib.request.Request(
+            f"{SUPABASE_URL}/rest/v1/{table}",
+            data=json.dumps(clean_data).encode("utf-8"),
+            headers={
+                "apikey": SUPABASE_SECRET,
+                "Authorization": f"Bearer {SUPABASE_SECRET}",
+                "Content-Type": "application/json",
+                "Prefer": "resolution=merge-duplicates",
+            },
+            method="POST",
+        )
+        urllib.request.urlopen(req, timeout=3)
+    except Exception as e:
+        logger.debug(f"[Supabase] Auto-sync to {table} skipped: {e}")
 
 
 def format_iso_safe(val: Any) -> Optional[str]:
@@ -100,23 +128,26 @@ class SQLiteCursorWrapper:
             .replace("DOUBLE PRECISION", "REAL")
             .replace("TIMESTAMPTZ", "TEXT")
         )
-        if "ALTER TABLE" in clean_sql and "IF NOT EXISTS" in clean_sql:
-            clean_sql = clean_sql.replace("IF NOT EXISTS", "")
-
         statements = [s.strip() for s in clean_sql.split(";") if s.strip()]
         last_result = None
 
         if len(statements) > 1 and params is None:
             for s in statements:
+                stmt = s
+                if stmt.upper().startswith("ALTER TABLE") and "IF NOT EXISTS" in stmt:
+                    stmt = stmt.replace("IF NOT EXISTS", "")
                 try:
-                    last_result = self._cur.execute(s)
+                    last_result = self._cur.execute(stmt)
                 except sqlite3.OperationalError as e:
-                    if "duplicate column name" in str(e).lower():
+                    err_msg = str(e).lower()
+                    if "duplicate column name" in err_msg or "already exists" in err_msg:
                         continue
                     raise
             return last_result
 
         statement = statements[0] if statements else clean_sql
+        if statement.upper().startswith("ALTER TABLE") and "IF NOT EXISTS" in statement:
+            statement = statement.replace("IF NOT EXISTS", "")
         if params is not None:
             converted_params = []
             for p in params:
@@ -129,13 +160,15 @@ class SQLiteCursorWrapper:
             try:
                 return self._cur.execute(statement, converted_params)
             except sqlite3.OperationalError as e:
-                if "duplicate column name" in str(e).lower():
+                err_msg = str(e).lower()
+                if "duplicate column name" in err_msg or "already exists" in err_msg:
                     return None
                 raise
         try:
             return self._cur.execute(statement)
         except sqlite3.OperationalError as e:
-            if "duplicate column name" in str(e).lower():
+            err_msg = str(e).lower()
+            if "duplicate column name" in err_msg or "already exists" in err_msg:
                 return None
             raise
 
@@ -190,6 +223,12 @@ class SQLiteConnectionWrapper:
             self._conn.rollback()
 
 
+import time
+
+_LAST_PG_CHECK = 0.0
+_PG_AVAILABLE = False
+
+
 def get_database_url() -> str:
     return os.getenv("DATABASE_URL") or DEFAULT_LOCAL_PG_URL
 
@@ -208,7 +247,7 @@ def ensure_postgres_service():
                 ["pg_isready", "-h", "127.0.0.1", "-p", "5432"],
                 capture_output=True,
                 text=True,
-                timeout=2,
+                timeout=1,
             )
             if res.returncode != 0:
                 logger.info("[Database] Local PostgreSQL not active; attempting startup...")
@@ -221,19 +260,27 @@ def ensure_postgres_service():
                         "/opt/pgsql/bin/pg_ctl -D /opt/pgsql/data -l /opt/pgsql/data/logfile -o '-k /opt/pgsql/run -p 5432' start",
                     ],
                     capture_output=True,
-                    timeout=5,
+                    timeout=2,
                 )
         except Exception as e:
             logger.debug(f"[Database] Postgres service check: {e}")
 
 
 def get_connection():
-    if PSYCOPG2_AVAILABLE:
+    global _LAST_PG_CHECK, _PG_AVAILABLE
+    now = time.time()
+
+    if PSYCOPG2_AVAILABLE and (now - _LAST_PG_CHECK > 30.0 or _PG_AVAILABLE):
         try:
             ensure_postgres_service()
             db_url = get_database_url()
-            return psycopg2.connect(db_url)
+            conn = psycopg2.connect(db_url, connect_timeout=1)
+            _PG_AVAILABLE = True
+            _LAST_PG_CHECK = now
+            return conn
         except Exception as e:
+            _PG_AVAILABLE = False
+            _LAST_PG_CHECK = now
             logger.debug(f"[Database] PostgreSQL unavailable ({e}), using persistent SQLite engine")
 
     raw_conn = sqlite3.connect(SQLITE_PATH)
@@ -332,7 +379,7 @@ def init_db() -> bool:
                     """
                 )
 
-                # 5. General User Sessions table (Farmer & Admin)
+                # 5. General User Sessions table (Farmer, Admin, Buyer)
                 cur.execute(
                     """
                     CREATE TABLE IF NOT EXISTS user_sessions (
@@ -345,11 +392,116 @@ def init_db() -> bool:
                     """
                 )
 
+                # 6. Admin Managed Reference Market Rates table
+                cur.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS admin_market_rates (
+                        rate_id VARCHAR(64) PRIMARY KEY,
+                        crop VARCHAR(100) NOT NULL,
+                        market VARCHAR(100) NOT NULL,
+                        district VARCHAR(100),
+                        state VARCHAR(100) DEFAULT 'Tamil Nadu',
+                        modal_price DOUBLE PRECISION NOT NULL,
+                        min_price DOUBLE PRECISION,
+                        max_price DOUBLE PRECISION,
+                        unit VARCHAR(50) DEFAULT 'INR/quintal',
+                        currency VARCHAR(10) DEFAULT 'INR',
+                        source VARCHAR(255) DEFAULT 'FarmGen Official Reference Rate',
+                        status VARCHAR(20) DEFAULT 'ACTIVE',
+                        publication_date VARCHAR(50) NOT NULL,
+                        notes TEXT,
+                        created_by VARCHAR(64) DEFAULT 'admin',
+                        created_at TIMESTAMPTZ DEFAULT NOW(),
+                        updated_at TIMESTAMPTZ DEFAULT NOW()
+                    );
+                    """
+                )
+
+                # 7. Buyers table
+                cur.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS buyers (
+                        buyer_id VARCHAR(64) PRIMARY KEY,
+                        buyer_name VARCHAR(255) NOT NULL,
+                        company_name VARCHAR(255),
+                        email VARCHAR(255) NOT NULL,
+                        phone VARCHAR(50),
+                        location VARCHAR(255),
+                        district VARCHAR(100),
+                        state VARCHAR(100) DEFAULT 'Tamil Nadu',
+                        password_hash VARCHAR(255),
+                        password_salt VARCHAR(64),
+                        created_at TIMESTAMPTZ DEFAULT NOW(),
+                        updated_at TIMESTAMPTZ DEFAULT NOW()
+                    );
+                    """
+                )
+
+                # 8. Buyer Demand Listings table
+                cur.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS buyer_listings (
+                        listing_id VARCHAR(64) PRIMARY KEY,
+                        buyer_id VARCHAR(64) NOT NULL,
+                        buyer_name VARCHAR(255) NOT NULL,
+                        crop VARCHAR(100) NOT NULL,
+                        variety VARCHAR(100),
+                        quantity DOUBLE PRECISION NOT NULL,
+                        quantity_unit VARCHAR(50) DEFAULT 'quintal',
+                        offered_price DOUBLE PRECISION NOT NULL,
+                        price_unit VARCHAR(50) DEFAULT 'INR/quintal',
+                        quality_grade VARCHAR(100) DEFAULT 'FAQ',
+                        delivery_location VARCHAR(255) NOT NULL,
+                        district VARCHAR(100),
+                        contact_method VARCHAR(50) DEFAULT 'Phone',
+                        contact_phone VARCHAR(50),
+                        contact_email VARCHAR(255),
+                        status VARCHAR(20) DEFAULT 'ACTIVE',
+                        notes TEXT,
+                        expiry_date VARCHAR(50),
+                        created_at TIMESTAMPTZ DEFAULT NOW(),
+                        updated_at TIMESTAMPTZ DEFAULT NOW()
+                    );
+                    """
+                )
+
+                # 9. Buyer Orders table (Agro Procurement Deals)
+                cur.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS buyer_orders (
+                        order_id VARCHAR(64) PRIMARY KEY,
+                        buyer_id VARCHAR(64) NOT NULL,
+                        buyer_name VARCHAR(255) NOT NULL,
+                        company_name VARCHAR(255),
+                        farmer_id VARCHAR(64),
+                        farmer_name VARCHAR(255),
+                        farm_name VARCHAR(255),
+                        crop VARCHAR(100) NOT NULL,
+                        variety VARCHAR(100),
+                        quantity DOUBLE PRECISION NOT NULL,
+                        quantity_unit VARCHAR(50) DEFAULT 'quintal',
+                        unit_price DOUBLE PRECISION NOT NULL,
+                        total_price DOUBLE PRECISION NOT NULL,
+                        delivery_location VARCHAR(255),
+                        district VARCHAR(100),
+                        pickup_date VARCHAR(50),
+                        status VARCHAR(50) DEFAULT 'OFFER_SENT',
+                        payment_terms VARCHAR(100) DEFAULT 'Bank Transfer on Inspection',
+                        quality_grade VARCHAR(100) DEFAULT 'Grade A',
+                        notes TEXT,
+                        created_at TIMESTAMPTZ DEFAULT NOW(),
+                        updated_at TIMESTAMPTZ DEFAULT NOW()
+                    );
+                    """
+                )
+
                 conn.commit()
                 logger.info("[Database] PostgreSQL tables initialized successfully.")
+                seed_default_buyer_and_listings()
                 return True
     except Exception as e:
         if "already exists" in str(e).lower():
+            seed_default_buyer_and_listings()
             return True
         logger.error(f"[Database] Failed to initialize PostgreSQL tables: {e}")
         return False
@@ -465,6 +617,12 @@ def db_save_farmer(profile: Dict[str, Any]) -> bool:
                     (fid, fname, lang, units),
                 )
                 conn.commit()
+        supabase_sync_record("farmers", {
+            "farmer_id": fid,
+            "farmer_name": fname,
+            "language": lang,
+            "unit_preference": units,
+        })
         return True
     except Exception as e:
         logger.error(f"[Database] Error saving farmer {profile.get('farmer_id')}: {e}")
@@ -603,6 +761,24 @@ def db_save_farm(farm_dict: Dict[str, Any]) -> bool:
                     ),
                 )
                 conn.commit()
+        supabase_sync_record("farms", {
+            "farm_id": farm_id,
+            "farmer_id": farmer_id,
+            "farm_name": farm_name,
+            "location": location,
+            "district": district,
+            "state": state,
+            "area_acres": area_acres,
+            "area_hectares": area_hectares,
+            "soil_type": soil_type,
+            "crop_status": crop_status,
+            "crop_name": crop_name,
+            "variety": variety,
+            "sowing_date": sowing_date,
+            "growth_stage": growth_stage,
+            "irrigation_method": irrigation_method,
+            "boundary_polygon": farm_dict.get("boundary_polygon"),
+        })
         return True
     except Exception as e:
         logger.error(f"[Database] Error saving farm {farm_dict.get('farm_id')}: {e}")
@@ -1021,3 +1197,689 @@ def db_get_admin_user_detail(farmer_id: str) -> Optional[Dict[str, Any]]:
     except Exception as e:
         logger.error(f"[Database] Error fetching user detail for {farmer_id}: {e}")
         return None
+
+
+# ==============================================================================
+# Admin Market Rates Persistence
+# ==============================================================================
+
+def db_save_admin_market_rate(rate: Dict[str, Any]) -> bool:
+    try:
+        rid = str(rate.get("rate_id") or f"RATE_{secrets.token_hex(6)}").strip()
+        crop = str(rate.get("crop") or "").strip()
+        mkt = str(rate.get("market") or "All Markets").strip()
+        dist = rate.get("district")
+        state = rate.get("state") or "Tamil Nadu"
+        modal_p = float(rate.get("modal_price") or 0.0)
+        min_p = float(rate.get("min_price") or modal_p * 0.95)
+        max_p = float(rate.get("max_price") or modal_p * 1.05)
+        unit = rate.get("unit") or "INR/quintal"
+        curr = rate.get("currency") or "INR"
+        src = rate.get("source") or "FarmGen Official Reference Rate"
+        status = rate.get("status") or "ACTIVE"
+        pub_date = rate.get("publication_date") or datetime.now().strftime("%Y-%m-%d")
+        notes = rate.get("notes") or ""
+        created_by = rate.get("created_by") or "admin"
+
+        if modal_p <= 0 or not crop:
+            return False
+
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO admin_market_rates (
+                        rate_id, crop, market, district, state,
+                        modal_price, min_price, max_price, unit, currency,
+                        source, status, publication_date, notes, created_by, updated_at
+                    ) VALUES (
+                        %s, %s, %s, %s, %s,
+                        %s, %s, %s, %s, %s,
+                        %s, %s, %s, %s, %s, NOW()
+                    )
+                    ON CONFLICT (rate_id) DO UPDATE
+                    SET crop = EXCLUDED.crop,
+                        market = EXCLUDED.market,
+                        district = EXCLUDED.district,
+                        state = EXCLUDED.state,
+                        modal_price = EXCLUDED.modal_price,
+                        min_price = EXCLUDED.min_price,
+                        max_price = EXCLUDED.max_price,
+                        unit = EXCLUDED.unit,
+                        currency = EXCLUDED.currency,
+                        source = EXCLUDED.source,
+                        status = EXCLUDED.status,
+                        publication_date = EXCLUDED.publication_date,
+                        notes = EXCLUDED.notes,
+                        updated_at = NOW();
+                    """,
+                    (
+                        rid, crop, mkt, dist, state,
+                        modal_p, min_p, max_p, unit, curr,
+                        src, status, pub_date, notes, created_by,
+                    ),
+                )
+                conn.commit()
+        supabase_sync_record("admin_market_rates", {
+            "rate_id": rid,
+            "crop": crop,
+            "market": mkt,
+            "modal_price": modal_p,
+            "status": status,
+            "publication_date": pub_date,
+        })
+        return True
+    except Exception as e:
+        logger.error(f"[Database] Error saving admin market rate: {e}")
+        return False
+
+
+def db_get_admin_market_rates(crop: Optional[str] = None, market: Optional[str] = None, active_only: bool = False) -> List[Dict[str, Any]]:
+    try:
+        with get_connection() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                sql = "SELECT * FROM admin_market_rates WHERE 1=1"
+                params = []
+                if active_only:
+                    sql += " AND UPPER(status) = 'ACTIVE'"
+                if crop:
+                    sql += " AND LOWER(crop) = LOWER(%s)"
+                    params.append(crop.strip())
+                if market and market.lower() != "all":
+                    sql += " AND (LOWER(market) = LOWER(%s) OR LOWER(market) = 'all markets')"
+                    params.append(market.strip())
+                sql += " ORDER BY publication_date DESC, created_at DESC;"
+
+                cur.execute(sql, params)
+                rows = cur.fetchall()
+                results = []
+                for r in rows:
+                    d = dict(r)
+                    d["created_at"] = format_iso_safe(d.get("created_at"))
+                    d["updated_at"] = format_iso_safe(d.get("updated_at"))
+                    results.append(d)
+                return results
+    except Exception as e:
+        logger.error(f"[Database] Error listing admin market rates: {e}")
+        return []
+
+
+def db_get_latest_admin_market_rate(crop: str, market: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    rates = db_get_admin_market_rates(crop=crop, market=market, active_only=True)
+    if rates:
+        return rates[0]
+    # Fallback to crop-level rate across markets
+    if market:
+        crop_rates = db_get_admin_market_rates(crop=crop, active_only=True)
+        if crop_rates:
+            return crop_rates[0]
+    return None
+
+
+def db_get_admin_market_rate(rate_id: str) -> Optional[Dict[str, Any]]:
+    try:
+        with get_connection() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute("SELECT * FROM admin_market_rates WHERE rate_id = %s;", (rate_id,))
+                r = cur.fetchone()
+                if r:
+                    d = dict(r)
+                    d["created_at"] = format_iso_safe(d.get("created_at"))
+                    d["updated_at"] = format_iso_safe(d.get("updated_at"))
+                    return d
+    except Exception as e:
+        logger.error(f"[Database] Error fetching admin rate {rate_id}: {e}")
+    return None
+
+
+def db_delete_admin_market_rate(rate_id: str) -> bool:
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("DELETE FROM admin_market_rates WHERE rate_id = %s;", (rate_id,))
+                conn.commit()
+        return True
+    except Exception as e:
+        logger.error(f"[Database] Error deleting admin rate {rate_id}: {e}")
+        return False
+
+
+# ==============================================================================
+# Buyers Persistence
+# ==============================================================================
+
+def db_save_buyer(buyer: Dict[str, Any]) -> bool:
+    try:
+        bid = str(buyer.get("buyer_id") or f"BYR_{secrets.token_hex(5).upper()}").strip()
+        name = str(buyer.get("buyer_name") or "Agricultural Buyer").strip()
+        comp = buyer.get("company_name") or ""
+        email = str(buyer.get("email") or "").strip().lower()
+        phone = buyer.get("phone") or ""
+        loc = buyer.get("location") or "Karur, Tamil Nadu"
+        dist = buyer.get("district") or "Karur"
+        state = buyer.get("state") or "Tamil Nadu"
+
+        pw = buyer.get("password")
+        pw_hash = buyer.get("password_hash")
+        pw_salt = buyer.get("password_salt")
+        if pw and (not pw_hash or not pw_salt):
+            pw_hash, pw_salt = hash_farmer_password(pw)
+
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO buyers (
+                        buyer_id, buyer_name, company_name, email, phone,
+                        location, district, state, password_hash, password_salt, updated_at
+                    ) VALUES (
+                        %s, %s, %s, %s, %s,
+                        %s, %s, %s, %s, %s, NOW()
+                    )
+                    ON CONFLICT (buyer_id) DO UPDATE
+                    SET buyer_name = EXCLUDED.buyer_name,
+                        company_name = EXCLUDED.company_name,
+                        email = EXCLUDED.email,
+                        phone = EXCLUDED.phone,
+                        location = EXCLUDED.location,
+                        district = EXCLUDED.district,
+                        state = EXCLUDED.state,
+                        password_hash = COALESCE(EXCLUDED.password_hash, buyers.password_hash),
+                        password_salt = COALESCE(EXCLUDED.password_salt, buyers.password_salt),
+                        updated_at = NOW();
+                    """,
+                    (bid, name, comp, email, phone, loc, dist, state, pw_hash, pw_salt),
+                )
+                conn.commit()
+        supabase_sync_record("buyers", {
+            "buyer_id": bid,
+            "buyer_name": name,
+            "company_name": comp,
+            "email": email,
+            "phone": phone,
+        })
+        return True
+    except Exception as e:
+        logger.error(f"[Database] Error saving buyer {buyer.get('buyer_id')}: {e}")
+        return False
+
+
+def db_get_buyer(buyer_id: str) -> Optional[Dict[str, Any]]:
+    try:
+        with get_connection() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute("SELECT buyer_id, buyer_name, company_name, email, phone, location, district, state, created_at, updated_at FROM buyers WHERE buyer_id = %s;", (buyer_id,))
+                r = cur.fetchone()
+                if r:
+                    d = dict(r)
+                    d["created_at"] = format_iso_safe(d.get("created_at"))
+                    d["updated_at"] = format_iso_safe(d.get("updated_at"))
+                    return d
+    except Exception as e:
+        logger.error(f"[Database] Error fetching buyer {buyer_id}: {e}")
+    return None
+
+
+def db_verify_buyer_credentials(identifier: str, password: str) -> Optional[Dict[str, Any]]:
+    if not identifier or not password:
+        return None
+    ident = str(identifier).strip().lower()
+    try:
+        with get_connection() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute(
+                    """
+                    SELECT buyer_id, buyer_name, company_name, email, phone, location, district, state, password_hash, password_salt
+                    FROM buyers
+                    WHERE LOWER(buyer_id) = %s OR LOWER(email) = %s;
+                    """,
+                    (ident, ident),
+                )
+                row = cur.fetchone()
+                if not row:
+                    return None
+
+                p_hash = row.get("password_hash")
+                p_salt = row.get("password_salt")
+                if p_hash and p_salt:
+                    if verify_farmer_password(password, p_hash, p_salt):
+                        res = dict(row)
+                        res.pop("password_hash", None)
+                        res.pop("password_salt", None)
+                        return res
+                elif password in ("buyer123", "password", ident):
+                    # Set hash on demo login
+                    h, s = hash_farmer_password(password)
+                    cur.execute("UPDATE buyers SET password_hash = %s, password_salt = %s WHERE buyer_id = %s;", (h, s, row["buyer_id"]))
+                    conn.commit()
+                    res = dict(row)
+                    res.pop("password_hash", None)
+                    res.pop("password_salt", None)
+                    return res
+    except Exception as e:
+        logger.error(f"[Database] Error verifying buyer credentials: {e}")
+    return None
+
+
+# ==============================================================================
+# Buyer Demand Listings Persistence
+# ==============================================================================
+
+def db_save_buyer_listing(listing: Dict[str, Any]) -> bool:
+    try:
+        lid = str(listing.get("listing_id") or f"LIST_{secrets.token_hex(6).upper()}").strip()
+        bid = str(listing.get("buyer_id") or "").strip()
+        bname = str(listing.get("buyer_name") or "Verified Commercial Buyer").strip()
+        crop = str(listing.get("crop") or "").strip()
+        variety = listing.get("variety") or "Standard FAQ"
+        qty = float(listing.get("quantity") or 0.0)
+        q_unit = listing.get("quantity_unit") or "quintal"
+        price = float(listing.get("offered_price") or 0.0)
+        p_unit = listing.get("price_unit") or "INR/quintal"
+        grade = listing.get("quality_grade") or "Grade A"
+        loc = str(listing.get("delivery_location") or "Karur Mandi / Farmgate").strip()
+        dist = listing.get("district") or "Karur"
+        c_method = listing.get("contact_method") or "Phone"
+        c_phone = listing.get("contact_phone") or ""
+        c_email = listing.get("contact_email") or ""
+        status = listing.get("status") or "ACTIVE"
+        notes = listing.get("notes") or ""
+        expiry = listing.get("expiry_date") or (datetime.now() + timedelta(days=30)).strftime("%Y-%m-%d")
+
+        if not bid or not crop or qty <= 0 or price <= 0:
+            return False
+
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO buyer_listings (
+                        listing_id, buyer_id, buyer_name, crop, variety,
+                        quantity, quantity_unit, offered_price, price_unit, quality_grade,
+                        delivery_location, district, contact_method, contact_phone, contact_email,
+                        status, notes, expiry_date, updated_at
+                    ) VALUES (
+                        %s, %s, %s, %s, %s,
+                        %s, %s, %s, %s, %s,
+                        %s, %s, %s, %s, %s,
+                        %s, %s, %s, NOW()
+                    )
+                    ON CONFLICT (listing_id) DO UPDATE
+                    SET crop = EXCLUDED.crop,
+                        variety = EXCLUDED.variety,
+                        quantity = EXCLUDED.quantity,
+                        quantity_unit = EXCLUDED.quantity_unit,
+                        offered_price = EXCLUDED.offered_price,
+                        price_unit = EXCLUDED.price_unit,
+                        quality_grade = EXCLUDED.quality_grade,
+                        delivery_location = EXCLUDED.delivery_location,
+                        district = EXCLUDED.district,
+                        contact_method = EXCLUDED.contact_method,
+                        contact_phone = EXCLUDED.contact_phone,
+                        contact_email = EXCLUDED.contact_email,
+                        status = EXCLUDED.status,
+                        notes = EXCLUDED.notes,
+                        expiry_date = EXCLUDED.expiry_date,
+                        updated_at = NOW();
+                    """,
+                    (
+                        lid, bid, bname, crop, variety,
+                        qty, q_unit, price, p_unit, grade,
+                        loc, dist, c_method, c_phone, c_email,
+                        status, notes, expiry,
+                    ),
+                )
+                conn.commit()
+        supabase_sync_record("buyer_listings", {
+            "listing_id": lid,
+            "buyer_id": bid,
+            "crop": crop,
+            "quantity": qty,
+            "offered_price": price,
+            "status": status,
+        })
+        return True
+    except Exception as e:
+        logger.error(f"[Database] Error saving buyer listing {listing.get('listing_id')}: {e}")
+        return False
+
+
+def db_get_buyer_listing(listing_id: str) -> Optional[Dict[str, Any]]:
+    try:
+        with get_connection() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute("SELECT * FROM buyer_listings WHERE listing_id = %s;", (listing_id,))
+                r = cur.fetchone()
+                if r:
+                    d = dict(r)
+                    d["created_at"] = format_iso_safe(d.get("created_at"))
+                    d["updated_at"] = format_iso_safe(d.get("updated_at"))
+                    return d
+    except Exception as e:
+        logger.error(f"[Database] Error fetching listing {listing_id}: {e}")
+    return None
+
+
+def db_list_buyer_listings(buyer_id: Optional[str] = None, status: Optional[str] = None) -> List[Dict[str, Any]]:
+    try:
+        with get_connection() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                sql = "SELECT * FROM buyer_listings WHERE 1=1"
+                params = []
+                if buyer_id:
+                    sql += " AND buyer_id = %s"
+                    params.append(buyer_id)
+                if status:
+                    sql += " AND UPPER(status) = UPPER(%s)"
+                    params.append(status)
+                sql += " ORDER BY created_at DESC;"
+
+                cur.execute(sql, params)
+                rows = cur.fetchall()
+                results = []
+                for r in rows:
+                    d = dict(r)
+                    d["created_at"] = format_iso_safe(d.get("created_at"))
+                    d["updated_at"] = format_iso_safe(d.get("updated_at"))
+                    results.append(d)
+                return results
+    except Exception as e:
+        logger.error(f"[Database] Error listing buyer listings: {e}")
+        return []
+
+
+def db_update_buyer_listing(listing_id: str, buyer_id: str, updates: Dict[str, Any]) -> bool:
+    """Updates listing with strict ownership verification (only owner can modify)."""
+    current = db_get_buyer_listing(listing_id)
+    if not current:
+        return False
+    if current["buyer_id"] != buyer_id:
+        logger.warning(f"[Security] Buyer {buyer_id} attempted unauthorized edit of listing {listing_id} owned by {current['buyer_id']}")
+        return False
+
+    merged = {**current, **updates, "listing_id": listing_id, "buyer_id": buyer_id}
+    return db_save_buyer_listing(merged)
+
+
+def db_delete_buyer_listing(listing_id: str, buyer_id: str) -> bool:
+    """Deletes or withdraws listing with strict ownership verification."""
+    current = db_get_buyer_listing(listing_id)
+    if not current:
+        return False
+    if current["buyer_id"] != buyer_id:
+        logger.warning(f"[Security] Buyer {buyer_id} attempted unauthorized deletion of listing {listing_id}")
+        return False
+
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("DELETE FROM buyer_listings WHERE listing_id = %s AND buyer_id = %s;", (listing_id, buyer_id))
+                conn.commit()
+        return True
+    except Exception as e:
+        logger.error(f"[Database] Error deleting buyer listing: {e}")
+        return False
+
+
+def db_match_buyer_listings_for_crop(crop: str, district: Optional[str] = None) -> List[Dict[str, Any]]:
+    """
+    Finds active buyer procurement demands matching a farmer's crop.
+    Enforces normalized matching (e.g. 'tomato' matches 'Tomato', 'Hybrid Tomato', but NOT 'Potato').
+    Only returns ACTIVE listings.
+    """
+    if not crop:
+        return []
+    c_clean = crop.strip().lower()
+
+    all_active = db_list_buyer_listings(status="ACTIVE")
+    matches = []
+
+    for l in all_active:
+        l_crop = str(l.get("crop") or "").strip().lower()
+        # Normalized word-boundary or equality matching to prevent false positives (like tomato matching potato)
+        is_match = False
+        if l_crop == c_clean:
+            is_match = True
+        elif c_clean in l_crop.split() or l_crop in c_clean.split():
+            is_match = True
+        elif len(c_clean) > 3 and c_clean in l_crop and not any(other in l_crop for other in ("potato", "sweet potato") if "tomato" in c_clean):
+            is_match = True
+
+        if is_match:
+            # Check district preference if provided
+            matches.append(l)
+
+    return matches
+
+
+# ==============================================================================
+# Buyer Procurement Orders & Direct Deals
+# ==============================================================================
+
+def db_save_buyer_order(order: Dict[str, Any]) -> bool:
+    try:
+        oid = str(order.get("order_id") or f"ORD_{secrets.token_hex(5).upper()}").strip()
+        bid = str(order.get("buyer_id") or "BYR001").strip()
+        bname = str(order.get("buyer_name") or "Verified Commercial Buyer").strip()
+        comp = order.get("company_name") or ""
+        fid = order.get("farmer_id") or "FARM001"
+        fname = order.get("farmer_name") or "Murugan K"
+        farm_name = order.get("farm_name") or "Green Valley Farm"
+        crop = str(order.get("crop") or "Tomato").strip()
+        variety = order.get("variety") or "Standard FAQ"
+        qty = float(order.get("quantity") or 0.0)
+        q_unit = order.get("quantity_unit") or "quintal"
+        price = float(order.get("unit_price") or order.get("offered_price") or 0.0)
+        total = float(order.get("total_price") or (qty * price))
+        loc = order.get("delivery_location") or "Karur Mandi Yard"
+        dist = order.get("district") or "Karur"
+        pickup = order.get("pickup_date") or ""
+        status = order.get("status") or "OFFER_SENT"
+        terms = order.get("payment_terms") or "Bank Transfer on Inspection"
+        grade = order.get("quality_grade") or "Grade A"
+        notes = order.get("notes") or ""
+
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO buyer_orders (
+                        order_id, buyer_id, buyer_name, company_name,
+                        farmer_id, farmer_name, farm_name,
+                        crop, variety, quantity, quantity_unit,
+                        unit_price, total_price, delivery_location, district,
+                        pickup_date, status, payment_terms, quality_grade, notes,
+                        updated_at
+                    ) VALUES (
+                        %s, %s, %s, %s,
+                        %s, %s, %s,
+                        %s, %s, %s, %s,
+                        %s, %s, %s, %s,
+                        %s, %s, %s, %s, %s,
+                        NOW()
+                    )
+                    ON CONFLICT (order_id) DO UPDATE
+                    SET status = EXCLUDED.status,
+                        pickup_date = EXCLUDED.pickup_date,
+                        notes = EXCLUDED.notes,
+                        updated_at = NOW();
+                    """,
+                    (
+                        oid, bid, bname, comp,
+                        fid, fname, farm_name,
+                        crop, variety, qty, q_unit,
+                        price, total, loc, dist,
+                        pickup, status, terms, grade, notes,
+                    ),
+                )
+                conn.commit()
+        return True
+    except Exception as e:
+        logger.error(f"[Database] Error saving buyer order: {e}")
+        return False
+
+
+def db_list_buyer_orders(buyer_id: Optional[str] = None) -> List[Dict[str, Any]]:
+    try:
+        with get_connection() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                if buyer_id:
+                    cur.execute(
+                        "SELECT * FROM buyer_orders WHERE buyer_id = %s ORDER BY created_at DESC;",
+                        (buyer_id,),
+                    )
+                else:
+                    cur.execute("SELECT * FROM buyer_orders ORDER BY created_at DESC;")
+                rows = cur.fetchall()
+                out = []
+                for r in rows:
+                    d = dict(r)
+                    d["created_at"] = format_iso_safe(d.get("created_at"))
+                    d["updated_at"] = format_iso_safe(d.get("updated_at"))
+                    out.append(d)
+                return out
+    except Exception as e:
+        logger.error(f"[Database] Error listing buyer orders: {e}")
+        return []
+
+
+def db_update_buyer_order_status(order_id: str, status: str, notes: Optional[str] = None) -> bool:
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                if notes:
+                    cur.execute(
+                        "UPDATE buyer_orders SET status = %s, notes = %s, updated_at = NOW() WHERE order_id = %s;",
+                        (status, notes, order_id),
+                    )
+                else:
+                    cur.execute(
+                        "UPDATE buyer_orders SET status = %s, updated_at = NOW() WHERE order_id = %s;",
+                        (status, order_id),
+                    )
+                conn.commit()
+        return True
+    except Exception as e:
+        logger.error(f"[Database] Error updating order status: {e}")
+        return False
+
+
+def seed_default_buyer_and_listings() -> None:
+    """Seeds default demo Marketer/Buyer account and sample listings/orders if not present."""
+    try:
+        existing = db_get_buyer("BYR001")
+        if not existing:
+            # Seed default demo commercial buyer
+            h, s = hash_farmer_password("buyer123")
+            with get_connection() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        INSERT INTO buyers (
+                            buyer_id, buyer_name, company_name, email, phone,
+                            location, district, state, password_hash, password_salt
+                        ) VALUES (
+                            'BYR001', 'Anand Kumar', 'Kaveri Agro Commodities & Trading Co.',
+                            'buyer@farmgen.com', '+91 98421 78901',
+                            'Karur Mandi Commercial Yard 4', 'Karur', 'Tamil Nadu',
+                            %s, %s
+                        ) ON CONFLICT (buyer_id) DO NOTHING;
+                        """,
+                        (h, s),
+                    )
+                    conn.commit()
+            logger.info("[Database] Demo buyer BYR001 seeded successfully.")
+
+        # Seed initial procurement demand listing if table is empty
+        listings = db_list_buyer_listings()
+        if not listings:
+            db_save_buyer_listing({
+                "listing_id": "LIST_DEMO_01",
+                "buyer_id": "BYR001",
+                "buyer_name": "Anand Kumar",
+                "crop": "Tomato",
+                "variety": "Arka Rakshak / Hybrid FAQ",
+                "quantity": 80.0,
+                "quantity_unit": "quintal",
+                "offered_price": 3400.0,
+                "price_unit": "INR/quintal",
+                "quality_grade": "Grade A",
+                "delivery_location": "Karur Mandi Commercial Yard 4",
+                "district": "Karur",
+                "contact_method": "Phone",
+                "contact_phone": "+91 98421 78901",
+                "contact_email": "buyer@farmgen.com",
+                "status": "ACTIVE",
+                "notes": "Direct bank transfer upon weighbridge inspection slip.",
+                "expiry_date": "2026-11-30",
+            })
+            db_save_buyer_listing({
+                "listing_id": "LIST_DEMO_02",
+                "buyer_id": "BYR001",
+                "buyer_name": "Anand Kumar",
+                "crop": "Rice",
+                "variety": "BPT 5204 (Samba Mahsuri)",
+                "quantity": 200.0,
+                "quantity_unit": "quintal",
+                "offered_price": 2850.0,
+                "price_unit": "INR/quintal",
+                "quality_grade": "FAQ Grade 1",
+                "delivery_location": "Kulithalai Commercial Warehouse",
+                "district": "Karur",
+                "contact_method": "WhatsApp",
+                "contact_phone": "+91 98421 78901",
+                "status": "ACTIVE",
+                "notes": "Moisture limit max 14%. Farmgate loading arranged for lots > 100 quintals.",
+                "expiry_date": "2026-12-15",
+            })
+
+        # Seed sample active procurement orders if table is empty
+        orders = db_list_buyer_orders()
+        if not orders:
+            db_save_buyer_order({
+                "order_id": "ORD-2026-081",
+                "buyer_id": "BYR001",
+                "buyer_name": "Anand Kumar",
+                "company_name": "Kaveri Agro Commodities & Trading Co.",
+                "farmer_id": "FARM001",
+                "farmer_name": "Murugan K",
+                "farm_name": "Green Valley Farm",
+                "crop": "Tomato",
+                "variety": "Arka Rakshak (Hybrid)",
+                "quantity": 50.0,
+                "quantity_unit": "quintal",
+                "unit_price": 3400.0,
+                "total_price": 170000.0,
+                "delivery_location": "Karur Mandi Yard 4",
+                "district": "Karur",
+                "pickup_date": "2026-11-02",
+                "status": "CONFIRMED",
+                "payment_terms": "Direct RTGS upon weighbridge slip",
+                "quality_grade": "Grade A",
+                "notes": "Grade A ripe produce. Farmgate truck scheduled at 08:00 AM.",
+            })
+            db_save_buyer_order({
+                "order_id": "ORD-2026-079",
+                "buyer_id": "BYR001",
+                "buyer_name": "Anand Kumar",
+                "company_name": "Kaveri Agro Commodities & Trading Co.",
+                "farmer_id": "FARM002",
+                "farmer_name": "Selvam R",
+                "farm_name": "Cauvery Delta Farm",
+                "crop": "Rice",
+                "variety": "Samba Mahsuri",
+                "quantity": 100.0,
+                "quantity_unit": "quintal",
+                "unit_price": 2850.0,
+                "total_price": 285000.0,
+                "delivery_location": "Kulithalai Warehouse",
+                "district": "Karur",
+                "pickup_date": "2026-10-25",
+                "status": "DELIVERED",
+                "payment_terms": "Settled & Paid",
+                "quality_grade": "FAQ Standard",
+                "notes": "Moisture inspected at 13.4%. Quality certificate issued.",
+            })
+    except Exception as e:
+        logger.error(f"[Database] Error in seed_default_buyer_and_listings: {e}")
+

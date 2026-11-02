@@ -4,7 +4,7 @@ Agricultural Decision Support Backend for FarmGen, powered by **FastAPI**, **Goo
 
 ---
 
-## 🏗️ Architecture
+## Architecture
 
 ```
 React Frontend (Vite)
@@ -26,7 +26,7 @@ Sentinel-2 Multispectral Indices (NDVI & NDWI)
 
 ---
 
-## 🚀 Local Development Setup
+## Local Development Setup
 
 ### 1. Install Dependencies
 ```bash
@@ -49,7 +49,7 @@ python test_earth_engine.py
 Expected output:
 ```text
 Testing Google Earth Engine connection for project: farmgen-506015...
-✅ Earth Engine connection successful
+[SUCCESS] Earth Engine connection successful
 Project ID: farmgen-506015
 Earth Engine SDK is initialized and ready for Sentinel-2 queries.
 ```
@@ -65,7 +65,7 @@ python python_backend/main.py 8001
 
 ---
 
-## 📡 API Endpoints
+## API Endpoints
 
 ### `GET /api/health`
 Checks server health.
@@ -116,7 +116,7 @@ Processes farm boundary polygon and returns field-level vegetation (NDVI) and mo
 
 ---
 
-## 🔒 Production Deployment (Render)
+## Production Deployment (Render)
 
 When deploying the Python backend to Render:
 

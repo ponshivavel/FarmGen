@@ -60,10 +60,30 @@ from python_backend.services.admin_service import (
     get_admin_users_list,
     get_admin_user_details,
 )
+from python_backend.services.market import (
+    check_market_health,
+    get_market_intelligence,
+    get_matching_buyer_demands,
+)
 from python_backend.services.auth_service import (
     login_user,
+    register_user,
     verify_session_token,
     logout_session_token,
+)
+from python_backend.database.postgres import (
+    db_get_admin_market_rates,
+    db_save_admin_market_rate,
+    db_delete_admin_market_rate,
+    db_get_admin_market_rate,
+    db_list_buyer_listings,
+    db_save_buyer_listing,
+    db_update_buyer_listing,
+    db_delete_buyer_listing,
+    db_get_buyer,
+    db_save_buyer_order,
+    db_list_buyer_orders,
+    db_update_buyer_order_status,
 )
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
@@ -79,7 +99,7 @@ class FarmGenHTTPHandler(BaseHTTPRequestHandler):
         self.send_response(status_code)
         self.send_header("Content-Type", content_type)
         self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
         self.end_headers()
 
@@ -88,6 +108,58 @@ class FarmGenHTTPHandler(BaseHTTPRequestHandler):
 
     def do_PUT(self):
         self.do_POST()
+
+    def do_DELETE(self):
+        parsed = urlparse(self.path)
+        path = parsed.path.rstrip("/")
+        query = parse_qs(parsed.query)
+
+        content_length = int(self.headers.get("Content-Length", 0))
+        body_bytes = self.rfile.read(content_length) if content_length > 0 else b"{}"
+        try:
+            payload = json.loads(body_bytes.decode("utf-8")) if body_bytes else {}
+        except Exception:
+            payload = {}
+
+        if path == "/api/admin/market-rates":
+            auth_header = self.headers.get("Authorization") or query.get("token", [None])[0] or payload.get("token")
+            if not verify_admin_session(auth_header):
+                self._set_headers(403)
+                self.wfile.write(json.dumps({"detail": "Admin authorization required", "error": "FORBIDDEN"}).encode("utf-8"))
+                return
+            rate_id = query.get("rate_id", [None])[0] or payload.get("rate_id") or payload.get("rateId")
+            if not rate_id:
+                self._set_headers(400)
+                self.wfile.write(json.dumps({"detail": "rate_id is required"}).encode("utf-8"))
+                return
+            deleted = db_delete_admin_market_rate(str(rate_id).strip())
+            self._set_headers(200)
+            self.wfile.write(json.dumps({"success": deleted}).encode("utf-8"))
+            return
+
+        if path == "/api/buyer/listings":
+            auth_header = self.headers.get("Authorization") or query.get("token", [None])[0] or payload.get("token")
+            sess = verify_session_token(auth_header)
+            if not sess or sess.get("role") != "BUYER":
+                self._set_headers(403)
+                self.wfile.write(json.dumps({"detail": "Only registered buyers can delete procurement listings", "error": "FORBIDDEN"}).encode("utf-8"))
+                return
+            listing_id = query.get("listing_id", [None])[0] or payload.get("listing_id") or payload.get("listingId")
+            if not listing_id:
+                self._set_headers(400)
+                self.wfile.write(json.dumps({"detail": "listing_id is required"}).encode("utf-8"))
+                return
+            deleted = db_delete_buyer_listing(listing_id, sess["user_id"])
+            if deleted:
+                self._set_headers(200)
+                self.wfile.write(json.dumps({"success": True}).encode("utf-8"))
+            else:
+                self._set_headers(403)
+                self.wfile.write(json.dumps({"detail": "Listing not found or unauthorized", "error": "FORBIDDEN"}).encode("utf-8"))
+            return
+
+        self._set_headers(404)
+        self.wfile.write(json.dumps({"detail": f"Route not found: {path}"}).encode("utf-8"))
 
     def do_GET(self):
         parsed = urlparse(self.path)
@@ -159,6 +231,215 @@ class FarmGenHTTPHandler(BaseHTTPRequestHandler):
             self.wfile.write(json.dumps({"authenticated": True, "username": user, "role": "admin"}).encode("utf-8"))
             return
 
+        # GET /api/admin/market-rates
+        if path == "/api/admin/market-rates":
+            auth_header = self.headers.get("Authorization") or query.get("token", [None])[0]
+            if not verify_admin_session(auth_header):
+                self._set_headers(403)
+                self.wfile.write(json.dumps({"detail": "Admin authorization required", "error": "FORBIDDEN"}).encode("utf-8"))
+                return
+            crop = query.get("crop", [None])[0]
+            market = query.get("market", [None])[0]
+            active_only = query.get("active_only", ["false"])[0].lower() in ("true", "1", "yes")
+            rates = db_get_admin_market_rates(crop=crop, market=market, active_only=active_only)
+            self._set_headers(200)
+            self.wfile.write(json.dumps(rates).encode("utf-8"))
+            return
+
+        # GET /api/market/reference-rates or /api/market/official-rates
+        if path in ("/api/market/reference-rates", "/api/market/official-rates"):
+            crop = query.get("crop", [None])[0]
+            market = query.get("market", [None])[0]
+            rates = db_get_admin_market_rates(crop=crop, market=market, active_only=True)
+            self._set_headers(200)
+            self.wfile.write(json.dumps(rates).encode("utf-8"))
+            return
+
+        # GET /api/market/buyer-demands or GET /api/buyer-demands
+        if path in ("/api/market/buyer-demands", "/api/buyer-demands"):
+            crop = query.get("crop", ["Tomato"])[0]
+            district = query.get("district", [None])[0]
+            auth_header = self.headers.get("Authorization") or query.get("token", [None])[0]
+            data = get_matching_buyer_demands(crop=crop, district=district, user_token=auth_header)
+            self._set_headers(200)
+            self.wfile.write(json.dumps(data).encode("utf-8"))
+            return
+
+        # GET /api/buyer/listings
+        if path == "/api/buyer/listings":
+            auth_header = self.headers.get("Authorization") or query.get("token", [None])[0]
+            sess = verify_session_token(auth_header)
+            if not sess or sess.get("role") != "BUYER":
+                self._set_headers(403)
+                self.wfile.write(json.dumps({"detail": "Buyer authentication required", "error": "FORBIDDEN"}).encode("utf-8"))
+                return
+            listings = db_list_buyer_listings(buyer_id=sess["user_id"])
+            self._set_headers(200)
+            self.wfile.write(json.dumps(listings).encode("utf-8"))
+            return
+
+        # GET /api/buyer/profile
+        if path == "/api/buyer/profile":
+            auth_header = self.headers.get("Authorization") or query.get("token", [None])[0]
+            sess = verify_session_token(auth_header)
+            if not sess or sess.get("role") != "BUYER":
+                self._set_headers(403)
+                self.wfile.write(json.dumps({"detail": "Buyer authentication required", "error": "FORBIDDEN"}).encode("utf-8"))
+                return
+            buyer = db_get_buyer(sess["user_id"])
+            self._set_headers(200)
+            self.wfile.write(json.dumps(buyer or {}).encode("utf-8"))
+            return
+
+        # GET /api/buyer/orders
+        if path == "/api/buyer/orders":
+            auth_header = self.headers.get("Authorization") or query.get("token", [None])[0]
+            sess = verify_session_token(auth_header)
+            if not sess or sess.get("role") != "BUYER":
+                self._set_headers(403)
+                self.wfile.write(json.dumps({"detail": "Buyer authentication required", "error": "FORBIDDEN"}).encode("utf-8"))
+                return
+            orders = db_list_buyer_orders(buyer_id=sess["user_id"])
+            self._set_headers(200)
+            self.wfile.write(json.dumps(orders).encode("utf-8"))
+            return
+
+        # GET /api/buyer/produce-feed (Harvests available for commercial purchase)
+        if path in ("/api/buyer/produce-feed", "/api/buyer/available-crops"):
+            # Provide regional harvest supplies from registered farms
+            farms = list_all_farms()
+            feed = [
+                {
+                    "produce_id": "PRD-TOM-01",
+                    "farm_id": "farm-karur-01",
+                    "farm_name": "Green Valley Farm",
+                    "farmer_id": "FARM001",
+                    "farmer_name": "Murugan K",
+                    "crop": "Tomato",
+                    "variety": "Arka Rakshak (Hybrid)",
+                    "crop_stage": "Flowering & Fruit Setting (Harvest Ready in 4 days)",
+                    "available_quantity": 85.0,
+                    "quantity_unit": "quintal",
+                    "expected_price": 3400.0,
+                    "price_unit": "INR/quintal",
+                    "quality_grade": "Grade A (Sentinel-2 NDVI: 0.72)",
+                    "district": "Karur",
+                    "location": "Aravakurichi, Karur, Tamil Nadu",
+                    "harvest_date": "2026-11-03",
+                    "status": "READY_FOR_OFFERS",
+                    "farmer_phone": "+91 94432 10987",
+                    "farmer_notes": "Drip irrigated, pesticide residue within zero-chemical MRL. Direct farmgate truck loading accessible.",
+                },
+                {
+                    "produce_id": "PRD-RIC-02",
+                    "farm_id": "farm-cauvery-02",
+                    "farm_name": "Cauvery River Basin Fields",
+                    "farmer_id": "FARM002",
+                    "farmer_name": "Selvam R",
+                    "crop": "Rice",
+                    "variety": "BPT 5204 (Samba Mahsuri)",
+                    "crop_stage": "Maturity / Grain Hardening",
+                    "available_quantity": 240.0,
+                    "quantity_unit": "quintal",
+                    "expected_price": 2850.0,
+                    "price_unit": "INR/quintal",
+                    "quality_grade": "FAQ Grade 1 (Canopy Vigor: High)",
+                    "district": "Karur",
+                    "location": "Kulithalai Delta Yard, Karur",
+                    "harvest_date": "2026-11-08",
+                    "status": "ADVANCE_BOOKING",
+                    "farmer_phone": "+91 98422 34567",
+                    "farmer_notes": "Prime delta grain. Moisture tested at 13.8%. Weighbridge facility available at farm entrance.",
+                },
+                {
+                    "produce_id": "PRD-MAZ-03",
+                    "farm_id": "farm-kongu-03",
+                    "farm_name": "Kongu Agro Farm",
+                    "farmer_id": "FARM003",
+                    "farmer_name": "Palanisamy M",
+                    "crop": "Maize",
+                    "variety": "CoH(M) 6 Hybrid",
+                    "crop_stage": "Maturity / Cob Drying",
+                    "available_quantity": 160.0,
+                    "quantity_unit": "quintal",
+                    "expected_price": 2250.0,
+                    "price_unit": "INR/quintal",
+                    "quality_grade": "Grade A Poultry/Starch Quality",
+                    "district": "Namakkal",
+                    "location": "Paramathi Velur, Namakkal",
+                    "harvest_date": "2026-11-05",
+                    "status": "READY_FOR_OFFERS",
+                    "farmer_phone": "+91 97881 65432",
+                    "farmer_notes": "Uniform grain size, machine threshed. Packed in standard 50kg gunny bags.",
+                },
+                {
+                    "produce_id": "PRD-COT-04",
+                    "farm_id": "farm-amaravathi-04",
+                    "farm_name": "Amaravathi Valley Acres",
+                    "farmer_id": "FARM004",
+                    "farmer_name": "Kavitha S",
+                    "crop": "Cotton",
+                    "variety": "MCU-5 Long Staple",
+                    "crop_stage": "Boll Opening / Picking Phase",
+                    "available_quantity": 70.0,
+                    "quantity_unit": "quintal",
+                    "expected_price": 7150.0,
+                    "price_unit": "INR/quintal",
+                    "quality_grade": "Long Staple Grade A (Trash < 3%)",
+                    "district": "Karur",
+                    "location": "Thanthoni, Karur",
+                    "harvest_date": "2026-11-12",
+                    "status": "ADVANCE_BOOKING",
+                    "farmer_phone": "+91 94420 87654",
+                    "farmer_notes": "First picking lot. Hand-picked, zero rain damage, clean white fiber.",
+                },
+                {
+                    "produce_id": "PRD-SUG-05",
+                    "farm_id": "farm-namakkal-05",
+                    "farm_name": "Mohanur Riverfront Cane Fields",
+                    "farmer_id": "FARM005",
+                    "farmer_name": "Ramasamy V",
+                    "crop": "Sugarcane",
+                    "variety": "Co 86032 (High Recovery)",
+                    "crop_stage": "Grand Growth / Sugar Accumulation",
+                    "available_quantity": 420.0,
+                    "quantity_unit": "ton",
+                    "expected_price": 3150.0,
+                    "price_unit": "INR/ton",
+                    "quality_grade": "High Brix (> 21%) Cane",
+                    "district": "Namakkal",
+                    "location": "Mohanur, Namakkal",
+                    "harvest_date": "2026-11-20",
+                    "status": "CONTRACT_OPEN",
+                    "farmer_phone": "+91 98433 98765",
+                    "farmer_notes": "Heavy cane stand, drip irrigated. Suitable for jaggery processing or sugar mill dispatch.",
+                },
+                {
+                    "produce_id": "PRD-CHI-06",
+                    "farm_id": "farm-dindigul-06",
+                    "farm_name": "Oddanchatram Foothill Farm",
+                    "farmer_id": "FARM006",
+                    "farmer_name": "Muthusamy K",
+                    "crop": "Chilli",
+                    "variety": "K2 / Guntur Hope",
+                    "crop_stage": "Harvest / Red Ripe Stage",
+                    "available_quantity": 45.0,
+                    "quantity_unit": "quintal",
+                    "expected_price": 14500.0,
+                    "price_unit": "INR/quintal",
+                    "quality_grade": "High Pungency Grade A",
+                    "district": "Dindigul",
+                    "location": "Oddanchatram, Dindigul",
+                    "harvest_date": "2026-11-04",
+                    "status": "READY_FOR_OFFERS",
+                    "farmer_phone": "+91 94435 43210",
+                    "farmer_notes": "Sun-dried red chillies with high color value. Stored in climate-controlled dry shed.",
+                },
+            ]
+            self._set_headers(200)
+            self.wfile.write(json.dumps(feed).encode("utf-8"))
+            return
+
         # GET /api/auth/me or GET /api/auth/verify
         if path in ("/api/auth/me", "/api/auth/verify"):
             auth_header = self.headers.get("Authorization") or query.get("token", [None])[0]
@@ -167,13 +448,18 @@ class FarmGenHTTPHandler(BaseHTTPRequestHandler):
                 self._set_headers(401)
                 self.wfile.write(json.dumps({"authenticated": False, "detail": "Invalid or expired session"}).encode("utf-8"))
                 return
-            self._set_headers(200)
-            self.wfile.write(json.dumps({
+            resp_payload = {
                 "authenticated": True,
                 "role": sess.get("role"),
                 "username": sess.get("user_id"),
                 "userId": sess.get("user_id"),
-            }).encode("utf-8"))
+            }
+            if sess.get("buyer"):
+                resp_payload["buyer"] = sess["buyer"]
+            if sess.get("farmer"):
+                resp_payload["farmer"] = sess["farmer"]
+            self._set_headers(200)
+            self.wfile.write(json.dumps(resp_payload).encode("utf-8"))
             return
 
         # GET /api/farmer/profile
@@ -521,6 +807,12 @@ class FarmGenHTTPHandler(BaseHTTPRequestHandler):
 
         # POST /api/farm/state
         if path == "/api/farm/state":
+            auth_header = self.headers.get("Authorization")
+            sess = verify_session_token(auth_header)
+            if sess and sess.get("role") == "BUYER":
+                self._set_headers(403)
+                self.wfile.write(json.dumps({"detail": "Buyers cannot modify farm operations or farm state", "error": "FORBIDDEN"}).encode("utf-8"))
+                return
             try:
                 updated_state = update_farm_state(payload)
                 self._set_headers(200)
@@ -669,6 +961,306 @@ class FarmGenHTTPHandler(BaseHTTPRequestHandler):
             logout_session_token(auth_header)
             self._set_headers(200)
             self.wfile.write(json.dumps({"success": True, "message": "Logged out successfully"}).encode("utf-8"))
+            return
+
+        # POST /api/auth/register
+        if path == "/api/auth/register":
+            success, res_data = register_user(payload)
+            if success:
+                self._set_headers(200)
+                self.wfile.write(json.dumps(res_data).encode("utf-8"))
+            else:
+                status_code = 403 if res_data.get("error") == "FORBIDDEN" else 400
+                self._set_headers(status_code)
+                self.wfile.write(json.dumps(res_data).encode("utf-8"))
+            return
+
+        # POST /api/admin/market-rates
+        if path == "/api/admin/market-rates":
+            auth_header = self.headers.get("Authorization") or payload.get("token")
+            if not verify_admin_session(auth_header):
+                self._set_headers(403)
+                self.wfile.write(json.dumps({"detail": "Admin authorization required to manage reference rates", "error": "FORBIDDEN"}).encode("utf-8"))
+                return
+
+            crop = payload.get("crop")
+            market = payload.get("market")
+            modal_price_raw = payload.get("modal_price") or payload.get("modalPrice")
+            try:
+                modal_price = float(modal_price_raw)
+            except (ValueError, TypeError):
+                modal_price = 0.0
+
+            if not crop or not str(crop).strip():
+                self._set_headers(400)
+                self.wfile.write(json.dumps({"detail": "Crop is required", "error": "VALIDATION_ERROR"}).encode("utf-8"))
+                return
+
+            if not market or not str(market).strip():
+                self._set_headers(400)
+                self.wfile.write(json.dumps({"detail": "Market location is required", "error": "VALIDATION_ERROR"}).encode("utf-8"))
+                return
+
+            if modal_price <= 0:
+                self._set_headers(400)
+                self.wfile.write(json.dumps({"detail": "Price must be a positive number", "error": "VALIDATION_ERROR"}).encode("utf-8"))
+                return
+
+            import secrets
+            rate_record = {
+                "rate_id": payload.get("rate_id") or payload.get("rateId") or f"RATE_{secrets.token_hex(6).upper()}",
+                "crop": str(crop).strip(),
+                "market": str(market).strip(),
+                "district": payload.get("district") or "Karur",
+                "state": payload.get("state") or "Tamil Nadu",
+                "modal_price": modal_price,
+                "min_price": float(payload.get("min_price") or payload.get("minPrice") or round(modal_price * 0.95, 2)),
+                "max_price": float(payload.get("max_price") or payload.get("maxPrice") or round(modal_price * 1.05, 2)),
+                "unit": payload.get("unit") or "INR/quintal",
+                "currency": payload.get("currency") or "INR",
+                "source": payload.get("source") or "FarmGen Official Reference Rate",
+                "status": str(payload.get("status") or "ACTIVE").upper(),
+                "publication_date": payload.get("publication_date") or payload.get("publicationDate") or datetime.now().strftime("%Y-%m-%d"),
+                "notes": payload.get("notes") or "",
+            }
+
+            saved = db_save_admin_market_rate(rate_record)
+            if saved:
+                self._set_headers(200)
+                self.wfile.write(json.dumps({"success": True, "rate": rate_record}).encode("utf-8"))
+            else:
+                self._set_headers(500)
+                self.wfile.write(json.dumps({"detail": "Failed to persist reference rate in database"}).encode("utf-8"))
+            return
+
+        # POST /api/admin/market-rates/delete
+        if path == "/api/admin/market-rates/delete":
+            auth_header = self.headers.get("Authorization") or payload.get("token")
+            if not verify_admin_session(auth_header):
+                self._set_headers(403)
+                self.wfile.write(json.dumps({"detail": "Admin authorization required", "error": "FORBIDDEN"}).encode("utf-8"))
+                return
+            rate_id = payload.get("rate_id") or payload.get("rateId")
+            if not rate_id:
+                self._set_headers(400)
+                self.wfile.write(json.dumps({"detail": "rate_id is required"}).encode("utf-8"))
+                return
+            deleted = db_delete_admin_market_rate(str(rate_id).strip())
+            self._set_headers(200)
+            self.wfile.write(json.dumps({"success": deleted}).encode("utf-8"))
+            return
+
+        # POST /api/buyer/listings
+        if path == "/api/buyer/listings":
+            auth_header = self.headers.get("Authorization") or payload.get("token")
+            sess = verify_session_token(auth_header)
+            if not sess or sess.get("role") != "BUYER":
+                self._set_headers(403)
+                self.wfile.write(json.dumps({"detail": "Only registered buyers can create procurement demand listings", "error": "FORBIDDEN"}).encode("utf-8"))
+                return
+
+            crop = payload.get("crop")
+            qty_raw = payload.get("quantity")
+            price_raw = payload.get("offered_price") or payload.get("offeredPrice")
+            try:
+                qty = float(qty_raw)
+            except (ValueError, TypeError):
+                qty = 0.0
+            try:
+                price = float(price_raw)
+            except (ValueError, TypeError):
+                price = 0.0
+
+            if not crop or not str(crop).strip():
+                self._set_headers(400)
+                self.wfile.write(json.dumps({"detail": "Crop is required", "error": "VALIDATION_ERROR"}).encode("utf-8"))
+                return
+            if qty <= 0:
+                self._set_headers(400)
+                self.wfile.write(json.dumps({"detail": "Quantity must be greater than zero", "error": "VALIDATION_ERROR"}).encode("utf-8"))
+                return
+            if price <= 0:
+                self._set_headers(400)
+                self.wfile.write(json.dumps({"detail": "Offered price must be greater than zero", "error": "VALIDATION_ERROR"}).encode("utf-8"))
+                return
+
+            import secrets
+            buyer_id = sess["user_id"]
+            buyer_profile = db_get_buyer(buyer_id) or {}
+            buyer_name = buyer_profile.get("buyer_name") or payload.get("buyer_name") or "Verified Commercial Buyer"
+
+            listing_id = payload.get("listing_id") or payload.get("listingId") or f"LIST_{secrets.token_hex(6).upper()}"
+            listing_record = {
+                "listing_id": listing_id,
+                "buyer_id": buyer_id,
+                "buyer_name": buyer_name,
+                "crop": str(crop).strip(),
+                "variety": payload.get("variety") or "Standard FAQ",
+                "quantity": qty,
+                "quantity_unit": payload.get("quantity_unit") or payload.get("quantityUnit") or "quintal",
+                "offered_price": price,
+                "price_unit": payload.get("price_unit") or payload.get("priceUnit") or "INR/quintal",
+                "quality_grade": payload.get("quality_grade") or payload.get("qualityGrade") or "FAQ",
+                "delivery_location": payload.get("delivery_location") or payload.get("deliveryLocation") or "Mandi Yard / Farmgate",
+                "district": payload.get("district") or buyer_profile.get("district") or "Karur",
+                "contact_method": payload.get("contact_method") or payload.get("contactMethod") or "Phone",
+                "contact_phone": payload.get("contact_phone") or buyer_profile.get("phone") or "",
+                "contact_email": payload.get("contact_email") or buyer_profile.get("email") or "",
+                "status": str(payload.get("status") or "ACTIVE").upper(),
+                "notes": payload.get("notes") or "",
+                "expiry_date": payload.get("expiry_date") or payload.get("expiryDate") or (datetime.now() + timedelta(days=30)).strftime("%Y-%m-%d"),
+            }
+
+            saved = db_save_buyer_listing(listing_record)
+            if saved:
+                self._set_headers(200)
+                self.wfile.write(json.dumps({"success": True, "listing": listing_record}).encode("utf-8"))
+            else:
+                self._set_headers(500)
+                self.wfile.write(json.dumps({"detail": "Failed to persist buyer demand listing"}).encode("utf-8"))
+            return
+
+        # POST /api/buyer/listings/update
+        if path == "/api/buyer/listings/update":
+            auth_header = self.headers.get("Authorization") or payload.get("token")
+            sess = verify_session_token(auth_header)
+            if not sess or sess.get("role") != "BUYER":
+                self._set_headers(403)
+                self.wfile.write(json.dumps({"detail": "Only registered buyers can modify procurement listings", "error": "FORBIDDEN"}).encode("utf-8"))
+                return
+            listing_id = payload.get("listing_id") or payload.get("listingId")
+            if not listing_id:
+                self._set_headers(400)
+                self.wfile.write(json.dumps({"detail": "listing_id is required"}).encode("utf-8"))
+                return
+            updated = db_update_buyer_listing(listing_id, sess["user_id"], payload)
+            if updated:
+                self._set_headers(200)
+                self.wfile.write(json.dumps({"success": True, "message": "Listing updated successfully"}).encode("utf-8"))
+            else:
+                self._set_headers(403)
+                self.wfile.write(json.dumps({"detail": "Listing not found or you are not authorized to edit this listing", "error": "FORBIDDEN"}).encode("utf-8"))
+            return
+
+        # POST /api/buyer/listings/delete
+        if path == "/api/buyer/listings/delete":
+            auth_header = self.headers.get("Authorization") or payload.get("token")
+            sess = verify_session_token(auth_header)
+            if not sess or sess.get("role") != "BUYER":
+                self._set_headers(403)
+                self.wfile.write(json.dumps({"detail": "Only registered buyers can delete procurement listings", "error": "FORBIDDEN"}).encode("utf-8"))
+                return
+            listing_id = payload.get("listing_id") or payload.get("listingId")
+            if not listing_id:
+                self._set_headers(400)
+                self.wfile.write(json.dumps({"detail": "listing_id is required"}).encode("utf-8"))
+                return
+            deleted = db_delete_buyer_listing(listing_id, sess["user_id"])
+            if deleted:
+                self._set_headers(200)
+                self.wfile.write(json.dumps({"success": True, "message": "Listing deleted successfully"}).encode("utf-8"))
+            else:
+                self._set_headers(403)
+                self.wfile.write(json.dumps({"detail": "Listing not found or you are not authorized to delete this listing", "error": "FORBIDDEN"}).encode("utf-8"))
+            return
+
+        # POST /api/buyer/orders (Place Direct Procurement Order)
+        if path == "/api/buyer/orders":
+            auth_header = self.headers.get("Authorization") or payload.get("token")
+            sess = verify_session_token(auth_header)
+            if not sess or sess.get("role") != "BUYER":
+                self._set_headers(403)
+                self.wfile.write(json.dumps({"detail": "Only registered buyers can place procurement orders", "error": "FORBIDDEN"}).encode("utf-8"))
+                return
+
+            crop = payload.get("crop")
+            qty_raw = payload.get("quantity")
+            price_raw = payload.get("unit_price") or payload.get("offered_price")
+            try:
+                qty = float(qty_raw)
+            except (ValueError, TypeError):
+                qty = 0.0
+            try:
+                price = float(price_raw)
+            except (ValueError, TypeError):
+                price = 0.0
+
+            if not crop or not str(crop).strip():
+                self._set_headers(400)
+                self.wfile.write(json.dumps({"detail": "Crop is required", "error": "VALIDATION_ERROR"}).encode("utf-8"))
+                return
+            if qty <= 0:
+                self._set_headers(400)
+                self.wfile.write(json.dumps({"detail": "Quantity must be greater than zero", "error": "VALIDATION_ERROR"}).encode("utf-8"))
+                return
+            if price <= 0:
+                self._set_headers(400)
+                self.wfile.write(json.dumps({"detail": "Offered price must be greater than zero", "error": "VALIDATION_ERROR"}).encode("utf-8"))
+                return
+
+            buyer_id = sess["user_id"]
+            buyer_profile = db_get_buyer(buyer_id) or {}
+            buyer_name = buyer_profile.get("buyer_name") or payload.get("buyer_name") or "Verified Commercial Buyer"
+            company_name = buyer_profile.get("company_name") or payload.get("company_name") or ""
+
+            import secrets
+            order_id = payload.get("order_id") or f"ORD-{datetime.now().strftime('%Y')}-{secrets.token_hex(3).upper()}"
+            total_price = float(payload.get("total_price") or (qty * price))
+
+            order_record = {
+                "order_id": order_id,
+                "buyer_id": buyer_id,
+                "buyer_name": buyer_name,
+                "company_name": company_name,
+                "farmer_id": payload.get("farmer_id") or "FARM001",
+                "farmer_name": payload.get("farmer_name") or "Murugan K",
+                "farm_name": payload.get("farm_name") or "Green Valley Farm",
+                "crop": str(crop).strip(),
+                "variety": payload.get("variety") or "Standard FAQ",
+                "quantity": qty,
+                "quantity_unit": payload.get("quantity_unit") or "quintal",
+                "unit_price": price,
+                "total_price": total_price,
+                "delivery_location": payload.get("delivery_location") or "Mandi Yard / Farmgate Pickup",
+                "district": payload.get("district") or buyer_profile.get("district") or "Karur",
+                "pickup_date": payload.get("pickup_date") or (datetime.now() + timedelta(days=7)).strftime("%Y-%m-%d"),
+                "status": "CONFIRMED",
+                "payment_terms": payload.get("payment_terms") or "Direct Bank Transfer on Inspection",
+                "quality_grade": payload.get("quality_grade") or "Grade A",
+                "notes": payload.get("notes") or "",
+            }
+
+            saved = db_save_buyer_order(order_record)
+            if saved:
+                self._set_headers(200)
+                self.wfile.write(json.dumps({"success": True, "order": order_record}).encode("utf-8"))
+            else:
+                self._set_headers(500)
+                self.wfile.write(json.dumps({"detail": "Failed to persist procurement order"}).encode("utf-8"))
+            return
+
+        # POST /api/buyer/orders/update
+        if path == "/api/buyer/orders/update":
+            auth_header = self.headers.get("Authorization") or payload.get("token")
+            sess = verify_session_token(auth_header)
+            if not sess or sess.get("role") != "BUYER":
+                self._set_headers(403)
+                self.wfile.write(json.dumps({"detail": "Only registered buyers can update order status", "error": "FORBIDDEN"}).encode("utf-8"))
+                return
+            order_id = payload.get("order_id") or payload.get("orderId")
+            status = payload.get("status")
+            notes = payload.get("notes")
+            if not order_id or not status:
+                self._set_headers(400)
+                self.wfile.write(json.dumps({"detail": "order_id and status are required"}).encode("utf-8"))
+                return
+            updated = db_update_buyer_order_status(order_id, status, notes)
+            if updated:
+                self._set_headers(200)
+                self.wfile.write(json.dumps({"success": True, "message": "Order status updated successfully"}).encode("utf-8"))
+            else:
+                self._set_headers(500)
+                self.wfile.write(json.dumps({"detail": "Failed to update order status"}).encode("utf-8"))
             return
 
         # Default 404

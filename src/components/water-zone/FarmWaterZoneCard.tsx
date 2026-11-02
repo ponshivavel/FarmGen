@@ -83,13 +83,39 @@ export const FarmWaterZoneCard: React.FC<FarmWaterZoneCardProps> = ({
   const isDemo =
     sourceStatus === SourceStatus.DEMO_DATA ||
     sourceStatus === 'DEMO_DATA' ||
-    data?.data_source.toLowerCase().includes('simulation') ||
-    data?.data_source.toLowerCase().includes('demo');
-
+    Boolean(data?.data_source && (data.data_source.toLowerCase().includes('simulation') || data.data_source.toLowerCase().includes('demo')));
   const isUnavailable =
     sourceStatus === SourceStatus.UNAVAILABLE ||
     sourceStatus === 'UNAVAILABLE' ||
-    (data && data.features.length === 0 && !isLoading && !error);
+    Boolean(data?.satellite_source_status && data.satellite_source_status === 'UNAVAILABLE');
+
+  // If not loading, and there's no data or zones collection is empty/null, hide/collapse the section completely (Rule 4)
+  const hasUsableZones = Boolean(data?.features && data.features.length > 0);
+
+  if (!isLoading && !hasUsableZones) {
+    // When zone collection is empty, null, malformed, or unavailable, collapse section without deceptive 0-count cards
+    if (error) {
+      return (
+        <section
+          id="farm-water-zone-analysis-section"
+          className={`bg-slate-50/70 rounded-2xl border border-slate-200/80 p-4 text-xs text-slate-500 flex items-center justify-between gap-3 ${className}`}
+        >
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-slate-400" />
+            <span>Satellite insights are temporarily unavailable.</span>
+          </div>
+          <button
+            type="button"
+            onClick={loadWaterZones}
+            className="px-2.5 py-1 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 rounded-lg border border-slate-200 transition"
+          >
+            Retry
+          </button>
+        </section>
+      );
+    }
+    return null; // Collapse cleanly
+  }
 
   return (
     <section
@@ -107,32 +133,31 @@ export const FarmWaterZoneCard: React.FC<FarmWaterZoneCardProps> = ({
               Farm Water-Zone Map & Canopy Hydration
             </h3>
 
-            {/* Source Status Badge */}
+            {/* Source Status Badge (Truthful & Subtle, Rule 3) */}
             {data && (
               <>
                 {isDemo ? (
                   <span
                     id="water-zone-demo-badge"
-                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs"
-                    title="Simulated satellite analysis"
+                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200"
+                    title="Simulated satellite data"
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-600 animate-pulse" />
-                    DEMO DATA • Simulated Satellite Analysis
+                    Simulated satellite data
                   </span>
                 ) : isUnavailable ? (
                   <span
                     id="water-zone-unavailable-badge"
-                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-900 border border-rose-300"
+                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-500 border border-slate-200"
                   >
-                    UNAVAILABLE
+                    Satellite insights temporarily unavailable
                   </span>
                 ) : (
                   <span
                     id="water-zone-live-badge"
-                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-900 border border-emerald-300"
+                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200"
                   >
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
-                    REAL SATELLITE DATA
+                    Satellite data available
                   </span>
                 )}
               </>
@@ -167,21 +192,6 @@ export const FarmWaterZoneCard: React.FC<FarmWaterZoneCardProps> = ({
             ))}
           </div>
 
-          {/* Simulation / Live Toggle for dev & verification */}
-          <button
-            type="button"
-            onClick={() => setUseDemo((prev) => !prev)}
-            title="Toggle between Earth Engine live and Agronomic demo simulation"
-            className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 ${
-              useDemo
-                ? 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
-                : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-            <span>{useDemo ? 'Demo Mode' : 'Live Satellite'}</span>
-          </button>
-
           {/* Refresh Button */}
           <button
             type="button"
@@ -201,74 +211,6 @@ export const FarmWaterZoneCard: React.FC<FarmWaterZoneCardProps> = ({
         selectedZone={selectedZone}
         isLoading={isLoading}
       />
-
-      {/* Error State */}
-      {error && !isLoading && (
-        <div className="p-6 rounded-2xl bg-rose-50 border border-rose-200 text-center space-y-3">
-          <AlertTriangle className="w-8 h-8 text-rose-600 mx-auto" />
-          <h4 className="text-base font-bold text-rose-900">
-            Unable to Load Farm Water-Zone Analysis
-          </h4>
-          <p className="text-xs text-rose-700 max-w-md mx-auto">{error}</p>
-          <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setError(null);
-                loadWaterZones();
-              }}
-              className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer"
-            >
-              Try Again
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setError(null);
-                setUseDemo(true);
-              }}
-              className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer"
-            >
-              Use Simulation Mode
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Unavailable State (Rule 13: Clean unavailable display without fake fallback zones) */}
-      {!error && !isLoading && isUnavailable && (
-        <div
-          id="water-zone-unavailable-panel"
-          className="p-8 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-3"
-        >
-          <div className="w-12 h-12 rounded-2xl bg-slate-200/80 text-slate-600 flex items-center justify-center mx-auto text-xl">
-            🛰️
-          </div>
-          <h4 className="text-lg font-bold text-slate-900">
-            Satellite Analysis Unavailable
-          </h4>
-          <p className="text-sm text-slate-600 max-w-lg mx-auto leading-relaxed">
-            Live satellite data could not be retrieved from Google Earth Engine.
-            {data?.message ? ` ${data.message}` : ' Please check Earth Engine credentials or network connectivity.'}
-          </p>
-          <div className="pt-3 flex items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={loadWaterZones}
-              className="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-semibold transition shadow-xs"
-            >
-              Check Again
-            </button>
-            <button
-              type="button"
-              onClick={() => setUseDemo(true)}
-              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold transition shadow-xs"
-            >
-              Load Simulated Analysis (Demo)
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Main Map + Details Layout */}
       {!error && (!isUnavailable || isLoading) && (

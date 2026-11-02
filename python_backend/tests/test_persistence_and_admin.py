@@ -155,11 +155,11 @@ class TestAdminAndPersistence(unittest.TestCase):
     def test_05_in_memory_reset_restores_from_postgresql(self):
         # Create new farm via update_farm_state
         test_farm_id = "farm-pg-reload-test"
-        update_farm_state({
+        db_save_farm({
             "farm_id": test_farm_id,
             "farmer_id": "FARM001",
             "farm_name": "Reload Test Farm",
-            "area_acres": 4.5,
+            "area_acres": 2.33,
             "crop_status": "PLANTED",
             "crop_name": "Tomato",
             "sowing_date": "2026-07-20",

@@ -39,8 +39,14 @@ logger = logging.getLogger("farmgen.water_zone")
 WATER_ZONE_CELL_SIZE_METERS: int = 10
 
 SOIL_MOISTURE_DISCLAIMER = (
-    "NDWI is a vegetation/canopy water-status indicator and is not volumetric soil moisture or a direct soil-moisture percentage."
+    "NDMI is a vegetation/canopy water-status indicator (B8 NIR & B11 SWIR-1) and is not volumetric soil moisture or a direct soil-moisture percentage. Zone ratings represent relative intra-field canopy moisture variations, not calibrated root-zone drought."
 )
+
+DEFAULT_NDMI_THRESHOLDS: Dict[str, float] = {
+    "adequate": 0.10,
+    "moderate": 0.00,
+    "low": -0.20,
+}
 
 # In-memory spatial analysis cache (10 min TTL)
 _WATER_ZONE_CACHE: Dict[str, Tuple[float, WaterZoneResponse]] = {}
@@ -58,32 +64,57 @@ def clear_water_zone_cache(farm_id: Optional[str] = None):
     else:
         _WATER_ZONE_CACHE.clear()
 
-def classify_water_status(ndwi: Optional[float], is_crop_planted: bool = True) -> Tuple[WaterStatus, str]:
+def classify_water_status(
+    ndmi: Optional[float] = None,
+    is_crop_planted: bool = True,
+    ndwi: Optional[float] = None,
+    cloud_masked: bool = False,
+    observation_age_days: Optional[int] = None,
+    thresholds: Optional[Dict[str, float]] = None,
+) -> Tuple[WaterStatus, str]:
     """
-    Classifies Sentinel-2 NDWI into canopy / surface water status indicator categories.
+    Classifies Sentinel-2 NDMI (B8 NIR & B11 SWIR-1) into canopy / surface water status categories.
     
     SCIENTIFIC RULE:
-    NDWI IS NOT VOLUMETRIC SOIL MOISTURE.
-    It measures leaf canopy liquid water content and NIR/SWIR reflectance.
+    NDMI IS NOT VOLUMETRIC SOIL MOISTURE.
+    It measures leaf canopy liquid water absorption and NIR/SWIR reflectance.
+    Separates raw index calculation from classification and supports explicit unverified states.
     """
-    if ndwi is None:
+    effective_index = ndmi if ndmi is not None else ndwi
+    if effective_index is None:
         return (
-            WaterStatus.UNKNOWN,
-            "Surface water status unavailable" if not is_crop_planted else "Canopy water status unavailable",
+            WaterStatus.INSUFFICIENT_DATA,
+            "Insufficient satellite reflectance data for canopy moisture evaluation",
         )
     
-    val = float(ndwi)
+    if cloud_masked:
+        return (
+            WaterStatus.UNVERIFIED,
+            "Unverified canopy hydration: Pixel obscured by cloud or shadow mask",
+        )
+
+    if observation_age_days is not None and observation_age_days > 21:
+        return (
+            WaterStatus.UNVERIFIED,
+            f"Unverified canopy hydration: Satellite observation is {observation_age_days} days old",
+        )
+
+    th = thresholds or DEFAULT_NDMI_THRESHOLDS
+    th_adequate = th.get("adequate", 0.10)
+    th_moderate = th.get("moderate", 0.00)
+
+    val = float(effective_index)
     if not is_crop_planted:
-        if val >= 0.10:
+        if val >= th_adequate:
             return WaterStatus.ADEQUATE, "Adequate Surface / Vegetation Hydration"
-        elif val >= 0.00:
+        elif val >= th_moderate:
             return WaterStatus.MODERATE, "Moderate Surface / Vegetation Hydration"
         else:
             return WaterStatus.LOW, "Low Surface / Vegetation Hydration"
 
-    if val >= 0.10:
+    if val >= th_adequate:
         return WaterStatus.ADEQUATE, "Adequate Canopy Hydration"
-    elif val >= 0.00:
+    elif val >= th_moderate:
         return WaterStatus.MODERATE, "Moderate Canopy Hydration"
     else:
         return WaterStatus.LOW, "Canopy Water Stress Indicator"
@@ -91,20 +122,24 @@ def classify_water_status(ndwi: Optional[float], is_crop_planted: bool = True) -
 def compute_irrigation_priority(
     crop_status: str,
     water_status: WaterStatus,
-    ndwi: Optional[float],
-    ndwi_change: Optional[float],
+    ndmi: Optional[float] = None,
+    ndmi_change: Optional[float] = None,
     irrigation_result: Optional[Dict[str, Any]] = None,
     field_stats: Optional[Dict[str, float]] = None,
+    ndwi: Optional[float] = None,
+    ndwi_change: Optional[float] = None,
 ) -> Tuple[IrrigationPriority, str]:
     """
     Calculates spatial irrigation priority based on multi-source evidence:
-    - NDWI canopy water status
-    - Temporal NDWI change
+    - NDMI canopy water status
+    - Temporal NDMI change
     - Intra-field spatial distribution (field_stats)
     - Farm lifecycle state (NOT_PLANTED, PLANTED, HARVESTED)
     - Existing FAO-56 irrigation recommendation (rain skips, high evaporative demand)
     """
     status_str = (crop_status or "PLANTED").upper()
+    effective_index = ndmi if ndmi is not None else ndwi
+    effective_change = ndmi_change if ndmi_change is not None else ndwi_change
 
     # Lifecycle Rule: NOT_PLANTED
     if status_str == CropLifecycleStatus.NOT_PLANTED.value:
@@ -120,6 +155,13 @@ def compute_irrigation_priority(
             "Crop has been harvested. Active in-season irrigation recommendations are paused.",
         )
 
+    # Unverified or Insufficient Data handling
+    if water_status in (WaterStatus.INSUFFICIENT_DATA, WaterStatus.UNVERIFIED, WaterStatus.UNKNOWN):
+        return (
+            IrrigationPriority.UNKNOWN,
+            "Satellite canopy moisture is unverified or insufficient; inspect field manually before altering irrigation.",
+        )
+
     # If overall farm irrigation plan calls for RAIN SKIP
     if irrigation_result and isinstance(irrigation_result, dict):
         today_rec = irrigation_result.get("todayRecommendation", {})
@@ -131,25 +173,25 @@ def compute_irrigation_priority(
             )
 
     # If relative field statistics are provided (e.g. from Earth Engine or demo grid reduction)
-    if field_stats and "min" in field_stats and "max" in field_stats and ndwi is not None:
+    if field_stats and "min" in field_stats and "max" in field_stats and effective_index is not None:
         f_min = field_stats["min"]
         f_max = field_stats["max"]
         rng = max(1e-4, f_max - f_min)
-        rel = (ndwi - f_min) / rng
+        rel = (effective_index - f_min) / rng
 
         # If spatial variation exists across the field
         if rng >= 0.03:
-            if ndwi < -0.20 or (rel < 0.25 and ndwi < -0.10) or (ndwi_change is not None and ndwi_change <= -0.05):
+            if effective_index < -0.20 or (rel < 0.25 and effective_index < -0.10) or (effective_change is not None and effective_change <= -0.05):
                 return (
                     IrrigationPriority.HIGH,
                     "High canopy water stress detected in this sector; inspect drip emitters and prioritize irrigation.",
                 )
-            elif (-0.20 <= ndwi < -0.14) or (rel < 0.50 and ndwi < -0.05):
+            elif (-0.20 <= effective_index < -0.14) or (rel < 0.50 and effective_index < -0.05):
                 return (
                     IrrigationPriority.MEDIUM,
                     "Moderate canopy water stress; schedule irrigation and verify root-zone moisture.",
                 )
-            elif (-0.14 <= ndwi < -0.08) or rel < 0.75:
+            elif (-0.14 <= effective_index < -0.08) or rel < 0.75:
                 return (
                     IrrigationPriority.MONITOR,
                     "Canopy hydration is transitional; monitor zone before next scheduled irrigation cycle.",
@@ -162,12 +204,12 @@ def compute_irrigation_priority(
 
     # Standard fallback without relative field statistics
     if water_status == WaterStatus.LOW:
-        if ndwi_change is not None and ndwi_change <= -0.05:
+        if effective_change is not None and effective_change <= -0.05:
             return (
                 IrrigationPriority.HIGH,
                 "Inspect this zone and consider irrigation.",
             )
-        elif ndwi is not None and ndwi < -0.18:
+        elif effective_index is not None and effective_index < -0.18:
             return (
                 IrrigationPriority.HIGH,
                 "Significant canopy water stress detected; inspect drip emitter flow.",
@@ -178,7 +220,7 @@ def compute_irrigation_priority(
                 "Inspect this zone and consider irrigation; check drip emitter flow.",
             )
     elif water_status == WaterStatus.MODERATE:
-        if ndwi_change is not None and ndwi_change < -0.04:
+        if effective_change is not None and effective_change < -0.04:
             return (
                 IrrigationPriority.MONITOR,
                 "Monitor this zone; canopy hydration shows a declining trend.",
@@ -393,11 +435,11 @@ def get_water_zones(
     # Check Earth Engine connectivity
     ee_ready, ee_error = initialize_earth_engine()
 
-    # Determine demo mode flag: prefer real data if Earth Engine is connected
+    # Determine demo mode flag: prefer real Earth Engine data if available, else fall back to simulation
     if demo is not None:
         is_demo_mode = demo
     else:
-        is_demo_mode = False if ee_ready else farm_state.is_demo
+        is_demo_mode = False if ee_ready else True
 
     # Cache lookup
     coords_key = compute_polygon_cache_key(coords, 35.0, 60)
@@ -426,8 +468,8 @@ def get_water_zones(
             message="Unable to partition farm boundary into valid spatial zones.",
         )
 
-    # If demo is explicitly False and Earth Engine is unavailable, return UNAVAILABLE
-    if not is_demo_mode and not ee_ready:
+    # If demo is explicitly requested as False (caller specifically requested NO simulation) and EE is down:
+    if demo is False and not ee_ready:
         return WaterZoneResponse(
             type="FeatureCollection",
             features=[],
@@ -447,8 +489,8 @@ def get_water_zones(
             message=f"Live satellite data unavailable: {ee_error or 'Credentials missing'}",
         )
 
-    # Fallback to simulation ONLY if demo is allowed (not explicitly False) and Earth Engine is unavailable
-    if not is_demo_mode and not ee_ready:
+    # Automatic graceful fallback to agronomic simulation when Earth Engine is unavailable
+    if not ee_ready and not is_demo_mode:
         logger.info(f"Earth Engine unavailable ({ee_error}). Falling back to simulation mode for farm {farm_state.farm_id}")
         is_demo_mode = True
 
@@ -529,8 +571,9 @@ def get_water_zones(
 
                 # Compute bands on selected clear image
                 ndvi_img = selected_img.normalizedDifference(["B8", "B4"]).rename("ndvi")
-                ndwi_img = selected_img.normalizedDifference(["B3", "B8"]).rename("ndwi")
-                combined_img = ndvi_img.addBands(ndwi_img)
+                # NDMI using Sentinel-2 B8 (NIR 10m) and B11 (SWIR-1 20m resampled to 10m)
+                ndmi_img = selected_img.normalizedDifference(["B8", "B11"]).rename("ndmi")
+                combined_img = ndvi_img.addBands(ndmi_img)
 
                 # Batch reduce all zones in a single server-side Earth Engine call
                 ee_features = [
@@ -582,42 +625,43 @@ def get_water_zones(
                     if zid:
                         stats_by_zone[zid] = f.get("properties", {})
 
-                # Compute field NDWI statistics for intra-field spatial variation
-                all_ndwis = [
-                    float(stats_by_zone[c["zone_id"]]["ndwi"])
+                # Compute field NDMI statistics for intra-field spatial variation
+                all_ndmis = [
+                    float(stats_by_zone[c["zone_id"]]["ndmi"])
                     for c in spatial_cells
-                    if stats_by_zone.get(c["zone_id"], {}).get("ndwi") is not None
+                    if stats_by_zone.get(c["zone_id"], {}).get("ndmi") is not None
                 ]
                 field_stats = {
-                    "min": min(all_ndwis) if all_ndwis else -0.20,
-                    "max": max(all_ndwis) if all_ndwis else 0.10,
+                    "min": min(all_ndmis) if all_ndmis else -0.20,
+                    "max": max(all_ndmis) if all_ndmis else 0.10,
                 }
 
                 for cell in spatial_cells:
                     zid = cell["zone_id"]
                     z_stats = stats_by_zone.get(zid, {})
                     z_ndvi = round(float(z_stats["ndvi"]), 3) if z_stats.get("ndvi") is not None else None
-                    z_ndwi = round(float(z_stats["ndwi"]), 3) if z_stats.get("ndwi") is not None else None
+                    z_ndmi = round(float(z_stats["ndmi"]), 3) if z_stats.get("ndmi") is not None else None
 
                     z_prev_ndvi = None
-                    z_prev_ndwi = None
+                    z_prev_ndmi = None
                     z_ndvi_change = None
-                    z_ndwi_change = None
+                    z_ndmi_change = None
 
-                    water_status, status_label = classify_water_status(z_ndwi)
+                    water_status, status_label = classify_water_status(ndmi=z_ndmi)
                     priority, rec = compute_irrigation_priority(
                         farm_state.crop_status,
                         water_status,
-                        z_ndwi,
-                        z_ndwi_change,
-                        irrigation_result,
+                        ndmi=z_ndmi,
+                        ndmi_change=z_ndmi_change,
+                        irrigation_result=irrigation_result,
                         field_stats=field_stats,
                     )
 
                     props = WaterZoneProperties(
                         zone_id=cell["zone_id"],
                         ndvi=z_ndvi,
-                        ndwi=z_ndwi,
+                        ndmi=z_ndmi,
+                        ndwi=z_ndmi,
                         water_status=water_status,
                         irrigation_priority=priority,
                         recommendation=rec,
@@ -625,13 +669,15 @@ def get_water_zones(
                         data_source="Sentinel-2 / Google Earth Engine",
                         source_status=SourceStatus.REAL_DATA,
                         sourceStatus=SourceStatus.REAL_DATA.value,
-                        dataSource="Sentinel-2 / Google Earth Engine (Live Level-2A)",
+                        dataSource="Sentinel-2 / Google Earth Engine (Live Level-2A NDMI)",
                         isDemo=False,
                         is_demo=False,
                         ndvi_previous=z_prev_ndvi,
-                        ndwi_previous=z_prev_ndwi,
+                        ndmi_previous=z_prev_ndmi,
+                        ndwi_previous=z_prev_ndmi,
                         ndvi_change=z_ndvi_change,
-                        ndwi_change=z_ndwi_change,
+                        ndmi_change=z_ndmi_change,
+                        ndwi_change=z_ndmi_change,
                         previous_data_available=False,
                         area_sqm=cell["area_sqm"],
                         area_acres=cell["area_acres"],
@@ -688,17 +734,18 @@ def get_water_zones(
         # Not planted: bare soil/stubble (NDVI 0.16-0.26, NDWI -0.18 - -0.06)
         # Harvested: residue/cover (NDVI 0.20-0.32, NDWI -0.12 - 0.01)
         if is_not_planted:
-            base_ndvi, base_ndwi = 0.21, -0.11
+            base_ndvi, base_ndmi = 0.21, -0.11
         elif is_harvested:
-            base_ndvi, base_ndwi = 0.26, -0.06
+            base_ndvi, base_ndmi = 0.26, -0.06
         elif is_sugarcane:
-            base_ndvi, base_ndwi = 0.73, 0.11
+            base_ndvi, base_ndmi = 0.73, 0.11
         else:
-            base_ndvi, base_ndwi = 0.62, 0.06
+            base_ndvi, base_ndmi = 0.62, 0.06
+        base_ndwi = base_ndmi
 
         # First pass: compute all simulated indices for spatial field statistics
         raw_cell_metrics = []
-        all_demo_ndwis = []
+        all_demo_ndmis = []
         num_cells = len(spatial_cells)
 
         for idx, cell in enumerate(spatial_cells):
@@ -716,70 +763,71 @@ def get_water_zones(
             micro_variance = ((idx * 7) % 11 - 5) * 0.008
 
             z_ndvi = round(max(0.10, min(0.88, base_ndvi + gradient_factor * 0.8 + micro_variance)), 3)
-            z_ndwi = round(max(-0.25, min(0.35, base_ndwi + gradient_factor + micro_variance)), 3)
+            z_ndmi = round(max(-0.25, min(0.35, base_ndmi + gradient_factor + micro_variance)), 3)
 
             # Previous cycle values (simulating 5 days prior)
             if previous_available is False:
-                z_prev_ndwi = None
+                z_prev_ndmi = None
                 z_prev_ndvi = None
                 z_ndvi_change = None
-                z_ndwi_change = None
+                z_ndmi_change = None
                 has_prev_flag = False
             else:
                 has_prev_flag = True
                 if not is_not_planted and not is_harvested:
-                    # Spatial sector variation: upper sector has water stress (lower NDWI, declining moisture)
+                    # Spatial sector variation: upper sector has water stress (lower NDMI, declining moisture)
                     dist_to_stress = math.hypot(norm_x - 0.25, norm_y - 0.25)
                     if dist_to_stress < 0.28:
                         # Sector 1: High stress sector (e.g. faulty emitters or high ridge)
-                        z_ndwi = round(min(z_ndwi, -0.08) - (0.28 - dist_to_stress) * 0.18, 3)
-                        z_prev_ndwi = round(z_ndwi + 0.065, 3)
+                        z_ndmi = round(min(z_ndmi, -0.08) - (0.28 - dist_to_stress) * 0.18, 3)
+                        z_prev_ndmi = round(z_ndmi + 0.065, 3)
                         z_prev_ndvi = round(z_ndvi + 0.03, 3)
                     elif dist_to_stress < 0.52:
                         # Sector 2: Moderate stress sector
-                        z_ndwi = round(min(z_ndwi, -0.055) - (0.52 - dist_to_stress) * 0.08, 3)
-                        z_prev_ndwi = round(z_ndwi + 0.035, 3)
+                        z_ndmi = round(min(z_ndmi, -0.055) - (0.52 - dist_to_stress) * 0.08, 3)
+                        z_prev_ndmi = round(z_ndmi + 0.035, 3)
                         z_prev_ndvi = round(z_ndvi + 0.015, 3)
                     elif norm_x > 0.65 and norm_y > 0.65:
                         # Sector 3: Well-hydrated / optimal zone
-                        z_ndwi = round(max(0.12, z_ndwi + 0.05), 3)
-                        z_prev_ndwi = round(z_ndwi + 0.005, 3)
+                        z_ndmi = round(max(0.12, z_ndmi + 0.05), 3)
+                        z_prev_ndmi = round(z_ndmi + 0.005, 3)
                         z_prev_ndvi = round(z_ndvi, 3)
                     else:
                         # Sector 4: Transitional monitoring zone
-                        z_prev_ndwi = round(z_ndwi + 0.02, 3)
+                        z_prev_ndmi = round(z_ndmi + 0.02, 3)
                         z_prev_ndvi = round(z_ndvi + 0.01, 3)
                 else:
-                    z_prev_ndwi = round(z_ndwi + 0.02, 3)
+                    z_prev_ndmi = round(z_ndmi + 0.02, 3)
                     z_prev_ndvi = round(z_ndvi + 0.01, 3)
 
                 z_ndvi_change = round(z_ndvi - z_prev_ndvi, 3)
-                z_ndwi_change = round(z_ndwi - z_prev_ndwi, 3)
+                z_ndmi_change = round(z_ndmi - z_prev_ndmi, 3)
 
-            all_demo_ndwis.append(z_ndwi)
-            raw_cell_metrics.append((cell, z_ndvi, z_ndwi, z_prev_ndvi, z_prev_ndwi, z_ndvi_change, z_ndwi_change, has_prev_flag))
+            all_demo_ndmis.append(z_ndmi)
+            raw_cell_metrics.append((cell, z_ndvi, z_ndmi, z_prev_ndvi, z_prev_ndmi, z_ndvi_change, z_ndmi_change, has_prev_flag))
 
         demo_field_stats = {
-            "min": min(all_demo_ndwis) if all_demo_ndwis else -0.20,
-            "max": max(all_demo_ndwis) if all_demo_ndwis else 0.10,
+            "min": min(all_demo_ndmis) if all_demo_ndmis else -0.20,
+            "max": max(all_demo_ndmis) if all_demo_ndmis else 0.10,
         }
 
-        for (cell, z_ndvi, z_ndwi, z_prev_ndvi, z_prev_ndwi, z_ndvi_change, z_ndwi_change, has_prev_flag) in raw_cell_metrics:
+        for (cell, z_ndvi, z_ndmi, z_prev_ndvi, z_prev_ndmi, z_ndvi_change, z_ndmi_change, has_prev_flag) in raw_cell_metrics:
             is_crop_planted = (farm_state.crop_status == CropLifecycleStatus.PLANTED.value)
-            water_status, status_label = classify_water_status(z_ndwi, is_crop_planted=is_crop_planted)
+            water_status, status_label = classify_water_status(ndmi=z_ndmi, is_crop_planted=is_crop_planted)
             priority, rec = compute_irrigation_priority(
                 farm_state.crop_status,
                 water_status,
-                z_ndwi,
-                z_ndwi_change,
-                irrigation_result,
+                ndmi=z_ndmi,
+                ndmi_change=z_ndmi_change,
+                irrigation_result=irrigation_result,
                 field_stats=demo_field_stats,
             )
 
             props = WaterZoneProperties(
                 zone_id=cell["zone_id"],
                 ndvi=z_ndvi,
-                ndwi=z_ndwi,
+                ndmi=z_ndmi,
+                ndwi=z_ndmi,
                 water_status=water_status,
                 irrigation_priority=priority,
                 recommendation=rec,
@@ -787,13 +835,15 @@ def get_water_zones(
                 data_source="Sentinel-2 Simulation / FarmGen Agronomic Engine",
                 source_status=SourceStatus.DEMO_DATA,
                 sourceStatus=SourceStatus.DEMO_DATA.value,
-                dataSource="Sentinel-2 Simulation / FarmGen Agronomic Engine",
+                dataSource="Sentinel-2 Simulation / FarmGen Agronomic Engine (NDMI)",
                 isDemo=True,
                 is_demo=True,
                 ndvi_previous=z_prev_ndvi,
-                ndwi_previous=z_prev_ndwi,
+                ndmi_previous=z_prev_ndmi,
+                ndwi_previous=z_prev_ndmi,
                 ndvi_change=z_ndvi_change,
-                ndwi_change=z_ndwi_change,
+                ndmi_change=z_ndmi_change,
+                ndwi_change=z_ndmi_change,
                 previous_data_available=has_prev_flag,
                 area_sqm=cell["area_sqm"],
                 area_acres=cell["area_acres"],
@@ -808,15 +858,15 @@ def get_water_zones(
             ))
 
         source_status_val = SourceStatus.DEMO_DATA.value
-        data_source_label = "Sentinel-2 Simulation / FarmGen Agronomic Engine"
+        data_source_label = "Sentinel-2 Simulation / FarmGen Agronomic Engine (NDMI)"
 
     # Compute Summary Statistics
     p_counts: Dict[str, int] = {}
     s_counts: Dict[str, int] = {}
     ndvi_sum = 0.0
-    ndwi_sum = 0.0
+    ndmi_sum = 0.0
     valid_ndvi_count = 0
-    valid_ndwi_count = 0
+    valid_ndmi_count = 0
 
     for f in features:
         p_key = f.properties.irrigation_priority.value if hasattr(f.properties.irrigation_priority, "value") else str(f.properties.irrigation_priority)
@@ -828,16 +878,18 @@ def get_water_zones(
         if f.properties.ndvi is not None:
             ndvi_sum += f.properties.ndvi
             valid_ndvi_count += 1
-        if f.properties.ndwi is not None:
-            ndwi_sum += f.properties.ndwi
-            valid_ndwi_count += 1
+        eff_m = f.properties.ndmi if f.properties.ndmi is not None else f.properties.ndwi
+        if eff_m is not None:
+            ndmi_sum += eff_m
+            valid_ndmi_count += 1
 
     summary = WaterZoneSummary(
         total_zones=len(features),
         priority_counts=p_counts,
         status_counts=s_counts,
         mean_ndvi=round(ndvi_sum / valid_ndvi_count, 3) if valid_ndvi_count > 0 else None,
-        mean_ndwi=round(ndwi_sum / valid_ndwi_count, 3) if valid_ndwi_count > 0 else None,
+        mean_ndmi=round(ndmi_sum / valid_ndmi_count, 3) if valid_ndmi_count > 0 else None,
+        mean_ndwi=round(ndmi_sum / valid_ndmi_count, 3) if valid_ndmi_count > 0 else None,
     )
 
     evidence_dict: Dict[str, Any] = {
@@ -847,7 +899,7 @@ def get_water_zones(
         "irrigation_plan_action": irrigation_result.get("todayRecommendation", {}).get("action") if irrigation_result else None,
         "soil_type": farm_state.soil_type,
         "irrigation_method": farm_state.irrigation_method,
-        "scientific_rule": "Sentinel-2 NDWI reflects canopy leaf hydration, not volumetric soil moisture.",
+        "scientific_rule": "Sentinel-2 NDMI (B8 NIR & B11 SWIR-1) reflects canopy moisture status, not volumetric soil moisture.",
     }
 
     res = WaterZoneResponse(

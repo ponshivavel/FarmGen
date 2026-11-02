@@ -22,6 +22,7 @@ import {
   Shield,
   ShieldCheck,
   Check,
+  Ban,
 } from 'lucide-react';
 import {
   CentralFarmState,
@@ -54,6 +55,8 @@ interface SettingsPageProps {
   onNavigate: (route: string) => void;
   onFarmUpdated?: (farm: FarmRecord) => void;
   onFarmerUpdated?: (farmer: FarmerProfile) => void;
+  initialTab?: 'profile' | 'farm' | 'crop' | 'system' | 'danger';
+  isNewUserSetup?: boolean;
 }
 
 const COMMON_CROPS = [
@@ -99,11 +102,21 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   onNavigate,
   onFarmUpdated,
   onFarmerUpdated,
+  initialTab = 'profile',
+  isNewUserSetup = false,
 }) => {
   const { language, setLanguage, t } = useLanguage();
 
   // Active section tab
-  const [activeTab, setActiveTab] = useState<'profile' | 'farm' | 'crop' | 'system' | 'danger'>('profile');
+  const [activeTab, setActiveTab] = useState<'profile' | 'farm' | 'crop' | 'system' | 'danger'>(
+    initialTab || 'profile'
+  );
+
+  useEffect(() => {
+    if (initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [initialTab]);
 
   // Loading and feedback
   const [isLoading, setIsLoading] = useState(true);
@@ -131,6 +144,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   const [soilType, setSoilType] = useState('Red Loam');
   const [irrigationMethod, setIrrigationMethod] = useState('Drip Irrigation');
   const [pumpFlowRate, setPumpFlowRate] = useState<number>(4500);
+
+  // Farm Land Marks & Boundary Coordinates
+  const [boundaryPoints, setBoundaryPoints] = useState<[number, number][]>([]);
 
   // Crop Configuration
   const [cropStatus, setCropStatus] = useState<CropLifecycleStatus>('PLANTED');
@@ -182,6 +198,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         setSoilType(central.soil_type || 'Red Loam');
         setIrrigationMethod(central.irrigation_method || 'Drip Irrigation');
         setPumpFlowRate(central.pump_flow_rate_lph || 4500);
+
+        const poly: [number, number][] =
+          Array.isArray(central.boundary_polygon) && central.boundary_polygon.length >= 3
+            ? (central.boundary_polygon as [number, number][])
+            : [];
+        setBoundaryPoints(poly);
 
         // Crop fields
         setCropStatus(central.crop_status || 'PLANTED');
@@ -326,12 +348,127 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         soil_type: soilType,
         irrigation_method: irrigationMethod,
         pump_flow_rate_lph: Number(pumpFlowRate),
+        boundary_polygon: boundaryPoints.length >= 3 ? boundaryPoints : undefined,
       });
       setFarmState(updated);
+      if (updated.boundary_polygon && updated.boundary_polygon.length >= 3) {
+        setBoundaryPoints(updated.boundary_polygon as [number, number][]);
+        try {
+          localStorage.setItem(`farmgen_landmarks_completed_${farmer.farmer_id}`, 'true');
+        } catch (_) {}
+      }
       onFarmUpdated?.(centralStateToFarmRecord(updated));
-      triggerFeedback('Saved successfully');
+      triggerFeedback('Farm details & landmarks saved successfully');
     } catch (err: any) {
       setSaveError(err.message || 'Failed to save farm details.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // Landmark Generation & Editing Helpers
+  const handleGenerateDefaultLandmarks = () => {
+    const centerLat = farmState?.coordinates?.lat || 10.95738;
+    const centerLng = farmState?.coordinates?.lng || 78.08198;
+    // Calculate square box based on area (1 acre ≈ 63m side ≈ 0.0006 deg)
+    const factor = Math.sqrt(Number(areaAcres) > 0 ? Number(areaAcres) : 4.21) * 0.0006;
+    const newPoints: [number, number][] = [
+      [Number((centerLat + factor).toFixed(6)), Number((centerLng - factor).toFixed(6))], // Point 1: NW
+      [Number((centerLat + factor).toFixed(6)), Number((centerLng + factor).toFixed(6))], // Point 2: NE
+      [Number((centerLat - factor).toFixed(6)), Number((centerLng + factor).toFixed(6))], // Point 3: SE
+      [Number((centerLat - factor).toFixed(6)), Number((centerLng - factor).toFixed(6))], // Point 4: SW
+    ];
+    setBoundaryPoints(newPoints);
+    triggerFeedback('Auto-generated 4 corner landmarks around your field center.');
+  };
+
+  const handleLoadDemoLandmarks = () => {
+    const demoPoints: [number, number][] = [
+      [10.95786, 78.08122],
+      [10.95801, 78.08244],
+      [10.95746, 78.08258],
+      [10.95686, 78.08249],
+      [10.95674, 78.08136],
+    ];
+    setBoundaryPoints(demoPoints);
+    triggerFeedback('Loaded 5 standard field boundary landmarks.');
+  };
+
+  const handleUpdateLandmarkPoint = (index: number, latOrLng: 'lat' | 'lng', val: number) => {
+    setBoundaryPoints((prev) => {
+      const next = [...prev];
+      if (!next[index]) return prev;
+      const [currentLat, currentLng] = next[index];
+      next[index] = latOrLng === 'lat' ? [val, currentLng] : [currentLat, val];
+      return next;
+    });
+  };
+
+  const handleAddLandmarkPoint = () => {
+    setBoundaryPoints((prev) => {
+      if (prev.length === 0) {
+        const centerLat = farmState?.coordinates?.lat || 10.95738;
+        const centerLng = farmState?.coordinates?.lng || 78.08198;
+        return [[centerLat, centerLng]];
+      }
+      const last = prev[prev.length - 1];
+      return [...prev, [Number((last[0] + 0.0004).toFixed(6)), Number((last[1] + 0.0004).toFixed(6))]];
+    });
+  };
+
+  const handleRemoveLandmarkPoint = (index: number) => {
+    setBoundaryPoints((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  // Landmark Completion and proceed to Dashboard
+  const handleSaveLandmarksAndProceed = async () => {
+    let pointsToSave = [...boundaryPoints];
+    if (pointsToSave.length < 3) {
+      // Auto-generate 4 corner coordinates if user didn't enter at least 3 points
+      const centerLat = farmState?.coordinates?.lat || 10.95738;
+      const centerLng = farmState?.coordinates?.lng || 78.08198;
+      const factor = Math.sqrt(Number(areaAcres) > 0 ? Number(areaAcres) : 4.21) * 0.0006;
+      pointsToSave = [
+        [Number((centerLat + factor).toFixed(6)), Number((centerLng - factor).toFixed(6))],
+        [Number((centerLat + factor).toFixed(6)), Number((centerLng + factor).toFixed(6))],
+        [Number((centerLat - factor).toFixed(6)), Number((centerLng + factor).toFixed(6))],
+        [Number((centerLat - factor).toFixed(6)), Number((centerLng - factor).toFixed(6))],
+      ];
+      setBoundaryPoints(pointsToSave);
+    }
+
+    setIsSaving(true);
+    setSaveError(null);
+    try {
+      const updated = await updateCentralFarmState({
+        farm_id: farmState?.farm_id,
+        farm_name: farmName.trim() || 'Green Valley Farm',
+        crop_name: cropName.trim() || 'Tomato',
+        crop_status: 'PLANTED',
+        location: location.trim() || 'Karur, Tamil Nadu',
+        district: district.trim() || 'Karur',
+        state: stateName.trim() || 'Tamil Nadu',
+        area_acres: Number(areaAcres) > 0 ? Number(areaAcres) : 4.21,
+        soil_type: soilType,
+        irrigation_method: irrigationMethod,
+        pump_flow_rate_lph: Number(pumpFlowRate),
+        boundary_polygon: pointsToSave,
+      });
+
+      setFarmState(updated);
+      setBoundaryPoints((updated.boundary_polygon || pointsToSave) as [number, number][]);
+      onFarmUpdated?.(centralStateToFarmRecord(updated));
+
+      try {
+        localStorage.setItem(`farmgen_landmarks_completed_${farmer.farmer_id}`, 'true');
+      } catch (_) {}
+
+      triggerFeedback('Farm land marks created successfully! Loading dashboard...');
+      setTimeout(() => {
+        onNavigate('/dashboard');
+      }, 700);
+    } catch (err: any) {
+      setSaveError(err.message || 'Failed to save farm land marks.');
     } finally {
       setIsSaving(false);
     }
@@ -480,6 +617,40 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
   return (
     <div id="settings-page" className="max-w-6xl mx-auto space-y-6 pb-16">
+      {/* New User Onboarding Step 1 Banner */}
+      {isNewUserSetup && (
+        <div
+          id="new-user-welcome-callout"
+          className="p-5 sm:p-6 rounded-3xl bg-linear-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white shadow-lg relative overflow-hidden"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
+            <div className="space-y-1.5 max-w-2xl">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-white text-[11px] font-bold tracking-wide uppercase">
+                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                <span>New Farmer Onboarding • Step 1 of 2</span>
+              </div>
+              <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">
+                Create Your Farm Land Marks
+              </h2>
+              <p className="text-xs sm:text-sm text-emerald-100 leading-relaxed">
+                Welcome to FarmGen! Before viewing your dashboard, you need to establish your farm land marks.
+                This coordinates your field boundary for live Sentinel-2 satellite vegetation indexes (NDVI/NDRE), daily FAO-56 evapotranspiration (ET₀), and localized weather monitoring.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleSaveLandmarksAndProceed}
+                className="px-5 py-2.5 rounded-xl bg-white text-emerald-800 hover:bg-emerald-50 text-xs sm:text-sm font-bold transition shadow-xs flex items-center gap-2"
+              >
+                <span>Save & Go to Dashboard</span>
+                <ArrowRight className="w-4 h-4 text-emerald-600" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Header Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
@@ -493,7 +664,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             Settings & Farm Intelligence Hub
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Manage your farmer profile, multi-farm registry, live crop lifecycle, and system telemetry.
+            Manage your farmer profile, multi-farm registry, field landmarks, live crop lifecycle, and system telemetry.
           </p>
         </div>
 
@@ -532,7 +703,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           }`}
         >
           <User className="w-4 h-4" />
-          <span>1. Farmer Profile</span>
+          <span>Farmer Profile</span>
         </button>
 
         <button
@@ -546,7 +717,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           }`}
         >
           <MapPin className="w-4 h-4" />
-          <span>2. Farm Management</span>
+          <span>My Farm Map</span>
+          {(isNewUserSetup || boundaryPoints.length < 3) && (
+            <span className="px-1.5 py-0.5 text-[10px] rounded-full bg-amber-400 text-amber-950 font-bold uppercase tracking-wider">
+              Step 1
+            </span>
+          )}
         </button>
 
         <button
@@ -560,7 +736,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           }`}
         >
           <Sprout className="w-4 h-4" />
-          <span>3. Crop Configuration</span>
+          <span>Crop Details</span>
         </button>
 
         <button
@@ -574,7 +750,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           }`}
         >
           <Sliders className="w-4 h-4" />
-          <span>4. System & Preferences</span>
+          <span>Preferences</span>
         </button>
 
         <button
@@ -584,11 +760,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all ${
             activeTab === 'danger'
               ? 'bg-rose-600 text-white shadow-xs'
-              : 'text-rose-600 hover:bg-rose-50'
+              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
           }`}
         >
-          <AlertTriangle className="w-4 h-4" />
-          <span>5. Danger Zone</span>
+          <RotateCcw className="w-4 h-4" />
+          <span>Reset Farm</span>
         </button>
       </div>
 
@@ -772,6 +948,39 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           ======================================================== */}
       {activeTab === 'farm' && (
         <div id="settings-farm-management-section" className="space-y-6">
+          {/* New User Landmark Creation Guidance Banner */}
+          {(isNewUserSetup || boundaryPoints.length < 3) && (
+            <div
+              id="new-user-landmark-setup-banner"
+              className="p-6 rounded-3xl bg-linear-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white shadow-md relative overflow-hidden"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                <div className="space-y-2 max-w-2xl">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-white text-[11px] font-bold uppercase tracking-wider">
+                    <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                    <span>Onboarding Priority • Step 1</span>
+                  </div>
+                  <h3 className="text-xl font-black text-white tracking-tight">
+                    Establish Your Farm Land Marks
+                  </h3>
+                  <p className="text-xs sm:text-sm text-emerald-50 leading-relaxed">
+                    Welcome to FarmGen! You are directed to this page so you can create your farm land marks before accessing the main dashboard.
+                    Defining your field boundary polygon allows our system to lock onto your precise GPS coordinates, retrieve Sentinel-2 satellite vegetation imagery (NDVI/NDRE), compute daily water evapotranspiration (ET₀), and generate tailored crop advisories.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  id="header-save-landmarks-btn"
+                  onClick={handleSaveLandmarksAndProceed}
+                  className="px-5 py-3 rounded-2xl bg-white text-emerald-800 hover:bg-emerald-50 font-bold text-xs sm:text-sm shadow-md transition flex items-center gap-2 shrink-0 self-start sm:self-center"
+                >
+                  <span>Complete & Open Dashboard</span>
+                  <ArrowRight className="w-4 h-4 text-emerald-600" />
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Active Farm Switcher Card */}
           {farmList.length > 1 && (
             <div className="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-xs space-y-3">
@@ -949,57 +1158,201 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     LPH
                   </span>
                 </div>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Tip: A 5 HP pump usually delivers about 15,000 to 20,000 litres per hour.
+                </p>
               </div>
             </div>
 
-            {/* Farm Boundary Summary Card */}
-            <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg shrink-0">
-                  🗺️
+            {/* Comprehensive Farm Land Marks Studio */}
+            <div id="farm-landmarks-studio" className="p-5 sm:p-6 rounded-3xl bg-slate-50/80 border border-slate-200/90 space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                    <MapPin className="w-5 h-5 text-emerald-700" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h4 className="text-sm font-bold text-slate-900">Farm Land Marks & Field Perimeter</h4>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                        boundaryPoints.length >= 3 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'
+                      }`}>
+                        {boundaryPoints.length >= 3 ? `${boundaryPoints.length} Land Marks Plotted` : 'Land Marks Pending'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {boundaryPoints.length >= 3
+                        ? `Boundary established with ${boundaryPoints.length} GPS landmark corners (~${areaAcres} acres)`
+                        : 'No landmarks plotted yet. Auto-generate standard corners or plot on interactive map.'}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                    {t('farmBoundary')}
-                  </h4>
-                  <p className="text-xs text-slate-600 mt-0.5">
-                    {farmState?.boundary_polygon && farmState.boundary_polygon.length >= 3
-                      ? `Saved boundary with ${farmState.boundary_polygon.length} corner vertices (~${farmState.area_acres || areaAcres} acres)`
-                      : 'No boundary polygon drawn yet.'}
-                  </p>
+
+                {/* Quick Landmark Action Buttons */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    id="auto-generate-landmarks-btn"
+                    onClick={handleGenerateDefaultLandmarks}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-300 rounded-xl text-xs font-bold transition shadow-2xs"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Auto-Generate 4 Corner Land Marks</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    id="edit-boundary-from-settings-btn"
+                    onClick={() => onNavigate('/my-farm')}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white text-slate-700 hover:bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold transition shadow-2xs"
+                  >
+                    <MapPin className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Plot on Satellite Map</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleLoadDemoLandmarks}
+                    className="inline-flex items-center gap-1 px-3 py-2 bg-slate-100 text-slate-600 hover:bg-slate-200 rounded-xl text-xs font-medium transition"
+                  >
+                    <span>Demo Field</span>
+                  </button>
                 </div>
               </div>
-              <button
-                type="button"
-                id="edit-boundary-from-settings-btn"
-                onClick={() => onNavigate('/my-farm')}
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-white text-emerald-700 hover:bg-emerald-50 border border-emerald-300 rounded-xl text-xs font-bold transition shadow-2xs shrink-0"
-              >
-                <span>Edit Boundary on Map</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
 
-            <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => onNavigate('/my-farm')}
-                className="text-xs font-semibold text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1.5"
-              >
-                <span>Edit boundary polygon on interactive map</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+              {/* Landmark Coordinates Grid/Table */}
+              {boundaryPoints.length > 0 ? (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                      Corner Landmark Vertices (Latitude, Longitude)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleAddLandmarkPoint}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-800"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Corner Landmark</span>
+                    </button>
+                  </div>
 
-              <button
-                type="button"
-                id="save-farm-details-btn"
-                disabled={isSaving}
-                onClick={handleSaveFarm}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 shadow-xs transition disabled:opacity-50"
-              >
-                <Save className="w-4 h-4" />
-                <span>{isSaving ? 'Saving...' : 'Save Farm Details'}</span>
-              </button>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    {boundaryPoints.map((pt, idx) => (
+                      <div
+                        key={idx}
+                        className="p-3.5 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-2 relative group"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold text-slate-700 uppercase">
+                            Landmark #{idx + 1}
+                          </span>
+                          {boundaryPoints.length > 3 && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveLandmarkPoint(idx)}
+                              className="text-slate-400 hover:text-rose-500 transition p-0.5 rounded-sm"
+                              title="Remove this landmark"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                        <div className="space-y-1.5">
+                          <div>
+                            <label className="text-[10px] font-medium text-slate-400 uppercase">Lat</label>
+                            <input
+                              type="number"
+                              step="0.00001"
+                              value={pt[0]}
+                              onChange={(e) => handleUpdateLandmarkPoint(idx, 'lat', parseFloat(e.target.value) || 0)}
+                              className="w-full px-2.5 py-1 text-xs rounded-lg border border-slate-200 text-slate-800 font-mono focus:ring-1 focus:ring-emerald-500"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[10px] font-medium text-slate-400 uppercase">Lng</label>
+                            <input
+                              type="number"
+                              step="0.00001"
+                              value={pt[1]}
+                              onChange={(e) => handleUpdateLandmarkPoint(idx, 'lng', parseFloat(e.target.value) || 0)}
+                              className="w-full px-2.5 py-1 text-xs rounded-lg border border-slate-200 text-slate-800 font-mono focus:ring-1 focus:ring-emerald-500"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="py-6 px-4 rounded-2xl bg-white border border-dashed border-amber-300 text-center space-y-3">
+                  <div className="w-12 h-12 rounded-full bg-amber-50 text-amber-600 mx-auto flex items-center justify-center">
+                    <MapPin className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h5 className="text-sm font-bold text-slate-800">No Farm Land Marks Created Yet</h5>
+                    <p className="text-xs text-slate-500 max-w-md mx-auto mt-1">
+                      Click "Auto-Generate 4 Corner Land Marks" to instantly construct boundary coordinates around your field center, or plot directly on the satellite map.
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleGenerateDefaultLandmarks}
+                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-xs flex items-center gap-1.5"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>Auto-Generate Land Marks</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('/my-farm')}
+                      className="px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
+                    >
+                      <MapPin className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Plot on Satellite Map</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Landmark Completion Action Bar */}
+              <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="text-xs text-slate-600 flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>
+                    {boundaryPoints.length >= 3
+                      ? `Boundary landmarks validated (${boundaryPoints.length} corners). Ready to unlock full farm analytics.`
+                      : 'At least 3 corner landmarks required to establish your farm perimeter.'}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    id="save-farm-details-btn"
+                    disabled={isSaving}
+                    onClick={handleSaveFarm}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs sm:text-sm font-semibold hover:bg-slate-50 shadow-2xs transition disabled:opacity-50"
+                  >
+                    <Save className="w-4 h-4" />
+                    <span>Save Changes</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    id="save-landmarks-proceed-btn"
+                    disabled={isSaving}
+                    onClick={handleSaveLandmarksAndProceed}
+                    className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-md transition disabled:opacity-50"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>{isSaving ? 'Saving Land Marks...' : 'Save Land Marks & Proceed to Dashboard'}</span>
+                    <ArrowRight className="w-4 h-4 ml-0.5" />
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -1039,7 +1392,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                       : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 font-medium'
                   }`}
                 >
-                  <span className="text-lg">🚫</span>
+                  <Ban className="w-5 h-5 text-slate-500" />
                   <span className="text-xs sm:text-sm">Not Planted</span>
                   <span className="text-[10px] text-slate-400">Fallow / Bare Field</span>
                 </button>
@@ -1054,7 +1407,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                       : 'bg-white border-slate-200 text-slate-600 hover:bg-emerald-50/50 font-medium'
                   }`}
                 >
-                  <span className="text-lg">🌱</span>
+                  <Sprout className="w-5 h-5 text-emerald-600" />
                   <span className="text-xs sm:text-sm">Planted (Active)</span>
                   <span className="text-[10px] text-emerald-600">Active Crop Growth</span>
                 </button>
@@ -1069,7 +1422,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                       : 'bg-white border-slate-200 text-slate-600 hover:bg-amber-50/50 font-medium'
                   }`}
                 >
-                  <span className="text-lg">🌾</span>
+                  <CheckCircle2 className="w-5 h-5 text-amber-600" />
                   <span className="text-xs sm:text-sm">Harvested</span>
                   <span className="text-[10px] text-amber-600">Harvest Cycle Complete</span>
                 </button>

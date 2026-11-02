@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import L from 'leaflet';
-import { Layers, Maximize2, Info, ArrowUpRight, RefreshCw, MapPin } from 'lucide-react';
+import { Layers, Maximize2, Info, ArrowUpRight, RefreshCw, MapPin, Map, Satellite } from 'lucide-react';
 import { FarmProfile } from '../../types/farm';
 import { SatelliteAnalysisResult } from '../../types/satellite';
 import { SAMPLE_FARM } from '../../config/constants';
@@ -207,7 +207,7 @@ export const FarmHealthMap: React.FC<FarmHealthMapProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xl">🗺️</span>
+              <Map className="w-5 h-5 text-emerald-600 shrink-0" />
               <h3 className="text-lg font-bold text-slate-900 tracking-tight">Farm Health Map</h3>
               <span
                 className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold border ${
@@ -236,7 +236,7 @@ export const FarmHealthMap: React.FC<FarmHealthMapProps> = ({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                🛰️ Satellite
+                <span className="inline-flex items-center gap-1.5"><Satellite className="w-3.5 h-3.5" /> Satellite</span>
               </button>
               <button
                 type="button"
@@ -247,7 +247,7 @@ export const FarmHealthMap: React.FC<FarmHealthMapProps> = ({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                🗺️ Streets
+                <span className="inline-flex items-center gap-1.5"><Map className="w-3.5 h-3.5" /> Streets</span>
               </button>
             </div>
 
@@ -280,7 +280,7 @@ export const FarmHealthMap: React.FC<FarmHealthMapProps> = ({
         >
           <div ref={mapContainerRef} className="absolute inset-0 w-full h-full z-0" />
 
-          {/* Floating Map Legend (🟢 Healthy, 🟡 Moderate, 🔴 Stressed) */}
+          {/* Floating Map Legend (Healthy, Moderate, Stressed) */}
           <div
             id="map-legend"
             className="absolute bottom-3 left-3 bg-white/95 backdrop-blur-md px-3 py-2 rounded-xl shadow-md border border-slate-200/90 text-xs flex flex-wrap items-center gap-3 z-10"

@@ -22,6 +22,7 @@ import {
   MapPin,
   Droplet,
   Info,
+  AlertTriangle,
 } from 'lucide-react';
 import { DailyForecastDay } from '../../types/weather';
 import { DailyWeatherForecast } from '../../types/farm';
@@ -109,7 +110,7 @@ export const WeatherForecast: React.FC<WeatherForecastProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xl">🌦️</span>
+              <CloudSun className="w-5 h-5 text-amber-500 shrink-0" />
               <h3 className="text-lg font-bold text-slate-900 tracking-tight">
                 7-Day Weather Forecast
               </h3>
@@ -136,8 +137,8 @@ export const WeatherForecast: React.FC<WeatherForecastProps> = ({
         {/* 1. NO FARM STATE */}
         {noFarm ? (
           <div className="py-12 text-center flex flex-col items-center justify-center">
-            <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center text-2xl mb-3">
-              📍
+            <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center mb-3">
+              <MapPin className="w-6 h-6 text-amber-700" />
             </div>
             <h4 className="text-base font-bold text-slate-900">Add your farm to see local weather.</h4>
             <p className="text-xs text-slate-500 max-w-sm mt-1 mb-4">
@@ -170,8 +171,8 @@ export const WeatherForecast: React.FC<WeatherForecastProps> = ({
         ) : error ? (
           /* 3. ERROR STATE */
           <div className="py-10 text-center flex flex-col items-center justify-center">
-            <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-xl mb-3">
-              ⚠️
+            <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mb-3">
+              <AlertTriangle className="w-6 h-6 text-rose-600" />
             </div>
             <h4 className="text-sm font-bold text-slate-900">Weather data is temporarily unavailable.</h4>
             <p className="text-xs text-slate-500 max-w-sm mt-1 mb-4">
@@ -340,8 +341,9 @@ export const WeatherForecast: React.FC<WeatherForecastProps> = ({
               <span>{rainAlertDay.name}: {rainAlertDay.rain}% Rain expected ({rainAlertDay.precipMm} mm)</span>
             </span>
           ) : (
-            <span className="text-slate-600 font-medium">
-              ☀️ Favorable dry weather window for field operations
+            <span className="text-slate-600 font-medium inline-flex items-center gap-1.5">
+              <Sun className="w-4 h-4 text-amber-500 shrink-0" />
+              <span>Favorable dry weather window for field operations</span>
             </span>
           )}
         </div>

@@ -90,8 +90,8 @@ export const SavedFarmSummary: React.FC<SavedFarmSummaryProps> = ({
               </span>
             </div>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
-            🌾
+          <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold shadow-sm">
+            <Sprout className="w-5 h-5 text-white" />
           </div>
         </div>
 

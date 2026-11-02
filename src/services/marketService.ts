@@ -156,3 +156,64 @@ export async function getMarketData(
     };
   }
 }
+
+export interface BuyerDemandItem {
+  listing_id: string;
+  buyer_id: string;
+  buyer_name: string;
+  crop: string;
+  variety?: string;
+  quantity: number;
+  quantity_unit: string;
+  offered_price: number;
+  price_unit: string;
+  quality_grade?: string;
+  delivery_location: string;
+  district?: string;
+  contact_method: string;
+  contact_phone?: string;
+  contact_email?: string;
+  status: string;
+  notes?: string;
+  expiry_date?: string;
+  contact_masked?: boolean;
+}
+
+export async function fetchMatchingBuyerDemands(crop: string, district?: string): Promise<{
+  demands: BuyerDemandItem[];
+  totalDemands: number;
+  authenticatedViewer: boolean;
+}> {
+  try {
+    const params = new URLSearchParams({ crop });
+    if (district) params.set('district', district);
+    const token = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('farmgen_auth_token') : null;
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const res = await fetch(`/api/market/buyer-demands?${params.toString()}`, { headers });
+    if (!res.ok) return { demands: [], totalDemands: 0, authenticatedViewer: false };
+    const data = await res.json();
+    return {
+      demands: data.demands || [],
+      totalDemands: data.totalDemands || 0,
+      authenticatedViewer: Boolean(data.authenticatedViewer),
+    };
+  } catch (err) {
+    console.warn('[MarketService] Failed to fetch buyer demands:', err);
+    return { demands: [], totalDemands: 0, authenticatedViewer: false };
+  }
+}
+
+export async function fetchReferenceRates(crop: string, market?: string): Promise<any[]> {
+  try {
+    const params = new URLSearchParams({ crop });
+    if (market) params.set('market', market);
+    const res = await fetch(`/api/market/reference-rates?${params.toString()}`);
+    if (!res.ok) return [];
+    return await res.json();
+  } catch (err) {
+    console.warn('[MarketService] Failed to fetch reference rates:', err);
+    return [];
+  }
+}

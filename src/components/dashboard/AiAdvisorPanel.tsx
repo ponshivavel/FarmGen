@@ -6,7 +6,6 @@ import {
   Sprout,
   TrendingUp,
   ArrowRight,
-  Sparkles,
   Send,
   HelpCircle,
   CheckCircle2,
@@ -93,7 +92,7 @@ export const AiAdvisorPanel: React.FC<AiAdvisorPanelProps> = ({
       } else if (q.includes('market') || q.includes('price') || q.includes('சந்தை')) {
         answer = marketAdvice;
       } else {
-        answer = `Based on current Sentinel-2 NDVI and Open-Meteo weather for ${farmState?.farm_name || 'your farm'}, conditions are stable. For in-depth diagnostic queries, open the Full AI Advisor.`;
+        answer = `Based on satellite health data and local weather for ${farmState?.farm_name || 'your farm'}, field conditions are stable. For detailed recommendations, open the Farm Assistant.`;
       }
       setQuickAnswer(answer);
       setIsSubmitting(false);
@@ -125,11 +124,6 @@ export const AiAdvisorPanel: React.FC<AiAdvisorPanelProps> = ({
               </span>
             </div>
           </div>
-
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100/80 text-emerald-800 border border-emerald-200/60 flex items-center gap-1">
-            <Sparkles className="w-2.5 h-2.5" />
-            <span>Grounded</span>
-          </span>
         </div>
 
         {/* Actionable Advice Cards (Compact, 2-4 items) */}
@@ -185,7 +179,7 @@ export const AiAdvisorPanel: React.FC<AiAdvisorPanelProps> = ({
             <div className="flex items-center justify-between pb-1 text-emerald-900 font-bold text-[11px]">
               <span className="flex items-center gap-1">
                 <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                <span>AI Assessment</span>
+                <span>Farm Advice</span>
               </span>
               <button
                 type="button"
@@ -207,17 +201,17 @@ export const AiAdvisorPanel: React.FC<AiAdvisorPanelProps> = ({
         <div className="flex flex-wrap gap-1 mb-2.5">
           <button
             type="button"
-            onClick={() => handleQuickQuestion('Should I irrigate today?')}
-            className="px-2 py-0.5 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 text-[10px] font-medium transition"
+            onClick={() => handleQuickQuestion('Should I water my crop today?')}
+            className="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 text-[10px] font-medium transition"
           >
-            Should I irrigate?
+            Should I water today?
           </button>
           <button
             type="button"
-            onClick={() => handleQuickQuestion('Explain Zone Z01 health')}
-            className="px-2 py-0.5 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 text-[10px] font-medium transition"
+            onClick={() => handleQuickQuestion('How is my crop health?')}
+            className="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 text-[10px] font-medium transition"
           >
-            Explain Zone Z01
+            Crop health check
           </button>
         </div>
 
@@ -227,7 +221,7 @@ export const AiAdvisorPanel: React.FC<AiAdvisorPanelProps> = ({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('askAiPlaceholder')}
-            className="w-full pl-3 pr-10 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition"
+            className="w-full pl-3.5 pr-10 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition"
           />
           <button
             type="submit"

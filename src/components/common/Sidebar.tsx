@@ -63,50 +63,42 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: t('dashboard'),
       route: '/dashboard' as NavRoute,
       icon: LayoutDashboard,
-      emoji: '🏠',
     },
     {
       id: 'my-farm',
       label: t('myFarm'),
       route: '/my-farm' as NavRoute,
       icon: MapPin,
-      emoji: '🗺️',
     },
     {
       id: 'irrigation',
       label: t('irrigation'),
       route: '/irrigation' as NavRoute,
       icon: Droplets,
-      emoji: '💧',
     },
     {
       id: 'fertilizer',
       label: t('fertilizer'),
       route: '/fertilizer' as NavRoute,
       icon: Sprout,
-      emoji: '🌱',
     },
     {
       id: 'market',
       label: t('market'),
       route: '/market' as NavRoute,
       icon: TrendingUp,
-      emoji: '📈',
     },
     {
       id: 'ai-advisor',
       label: t('aiAdvisor'),
       route: '/ai-advisor' as NavRoute,
       icon: Bot,
-      emoji: '🤖',
-      isAi: true,
     },
     {
       id: 'analytics',
       label: t('analytics'),
       route: '/analytics' as NavRoute,
       icon: BarChart3,
-      emoji: '📊',
     },
   ];
 
@@ -152,7 +144,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   FarmGen
                 </span>
                 <span className="text-[11px] font-medium text-emerald-700 block">
-                  Smart Farming Decisions
+                  {t('appTagline')}
                 </span>
               </div>
             </button>
@@ -186,22 +178,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <span className="text-base leading-none">{item.emoji}</span>
                     <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-slate-500'}`} />
                     <span className="truncate">{item.label}</span>
                   </div>
-
-                  {item.isAi && (
-                    <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                        isActive
-                          ? 'bg-emerald-700 text-emerald-100'
-                          : 'bg-emerald-100 text-emerald-800'
-                      }`}
-                    >
-                      AI
-                    </span>
-                  )}
                 </button>
               );
             })}
@@ -221,7 +200,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
             }`}
           >
-            <span className="text-base leading-none">⚙️</span>
             <Settings
               className={`w-4 h-4 ${
                 currentRoute === '/settings' ? 'text-white' : 'text-slate-500'
@@ -230,7 +208,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <span>{t('settings')}</span>
           </button>
 
-          {/* Compact Active Farm Card Loaded from Python FarmState */}
+          {/* Compact Active Farm Card */}
           <div
             id="sidebar-active-farm-card"
             onClick={() => handleNav('/my-farm')}
@@ -269,7 +247,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div
             id="sidebar-farmer-profile-card"
             onClick={() => handleNav('/settings')}
-            className="p-3 rounded-2xl bg-white border border-slate-200/80 text-left hover:border-emerald-300 transition cursor-pointer flex items-center gap-2.5 group"
+            className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 text-left hover:border-emerald-300 transition cursor-pointer flex items-center gap-2.5 group"
           >
             <div className="w-8 h-8 rounded-full bg-emerald-700 text-white font-bold flex items-center justify-center text-xs shadow-2xs shrink-0">
               {farmerInitials}

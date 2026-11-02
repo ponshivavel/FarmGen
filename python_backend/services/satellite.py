@@ -48,27 +48,33 @@ def interpret_ndvi(mean_ndvi: float) -> Dict[str, str]:
         "statusBadge": "Healthy",
     }
 
-def interpret_ndwi(mean_ndwi: float) -> Dict[str, str]:
+def interpret_ndmi(mean_ndmi: float) -> Dict[str, str]:
     """
-    Classifies NDWI into water-related vegetation canopy hydration indicators.
+    Classifies Sentinel-2 NDMI (B8 NIR & B11 SWIR-1) into canopy hydration indicators.
+    Scientifically: NDMI measures liquid water content in the plant canopy.
+    It does NOT measure volumetric root-zone soil moisture directly.
     """
-    if mean_ndwi > 0.2:
+    if mean_ndmi > 0.2:
         interp = "High canopy hydration"
-    elif mean_ndwi >= 0.0:
+    elif mean_ndmi >= 0.0:
         interp = "Adequate canopy moisture"
-    elif mean_ndwi >= -0.2:
-        interp = "Mild water stress indicator"
+    elif mean_ndmi >= -0.2:
+        interp = "Mild canopy moisture deficit"
     else:
-        interp = "Significant dryness indicator"
+        interp = "Significant canopy moisture deficit"
 
     return {
         "interpretation": interp,
-        "label": "Satellite water indicator",
+        "label": "Satellite NDMI canopy moisture indicator",
     }
+
+# Backward-compatible alias for existing callers
+interpret_ndwi = interpret_ndmi
 
 def get_demo_satellite_analysis(field_id: str = "demo-farm", area_acres: Optional[float] = 4.21) -> Dict[str, Any]:
     """
     Generates realistic, scientifically grounded demo satellite data for preview.
+    Uses Sentinel-2 NDMI (B8 NIR 10m & B11 SWIR-1 20m resampled to 10m).
     """
     today = datetime.utcnow()
     image_date_obj = today - timedelta(days=2)
@@ -77,8 +83,16 @@ def get_demo_satellite_analysis(field_id: str = "demo-farm", area_acres: Optiona
 
     ndvi_mean = 0.68
     ndvi_interp = interpret_ndvi(ndvi_mean)
-    ndwi_mean = 0.12
-    ndwi_interp = interpret_ndwi(ndwi_mean)
+    ndmi_mean = 0.12
+    ndmi_interp = interpret_ndmi(ndmi_mean)
+
+    ndmi_payload = {
+        "mean": ndmi_mean,
+        "min": -0.15,
+        "max": 0.28,
+        "interpretation": ndmi_interp["interpretation"],
+        "label": ndmi_interp["label"],
+    }
 
     return {
         "status": "success",
@@ -88,6 +102,18 @@ def get_demo_satellite_analysis(field_id: str = "demo-farm", area_acres: Optiona
         "cloudPercentage": 12.0,
         "searchWindowDays": 60,
         "maxCloudPercent": 20.0,
+        "indexName": "NDMI (Normalized Difference Moisture Index)",
+        "formula": "(B8 - B11) / (B8 + B11)",
+        "bands": {
+            "nir": "B8 (10m)",
+            "swir1": "B11 (20m)",
+        },
+        "nativeResolutionMeters": {
+            "B8": 10,
+            "B11": 20,
+            "composite": 10,
+            "note": "B8 NIR native 10m; B11 SWIR-1 native 20m resampled to 10m in GEE composite",
+        },
         "ndvi": {
             "mean": ndvi_mean,
             "min": 0.31,
@@ -97,14 +123,9 @@ def get_demo_satellite_analysis(field_id: str = "demo-farm", area_acres: Optiona
             "interpretationLabel": ndvi_interp["interpretationLabel"],
             "statusBadge": ndvi_interp["statusBadge"],
         },
-        "ndwi": {
-            "mean": ndwi_mean,
-            "min": -0.20,
-            "max": 0.38,
-            "interpretation": ndwi_interp["interpretation"],
-            "label": ndwi_interp["label"],
-        },
-        "dataSource": "Demo satellite analysis",
+        "ndmi": ndmi_payload,
+        "ndwi": ndmi_payload,  # Backward compatibility alias
+        "dataSource": "Demo satellite analysis (Sentinel-2 NDMI)",
         "sourceStatus": "DEMO_DATA",
         "isDemo": True,
         "fieldId": field_id,
@@ -209,10 +230,12 @@ def analyze_sentinel2_field(
             # 7. Compute NDVI: (B8 - B4) / (B8 + B4)
             ndvi = masked_image.normalizedDifference(["B8", "B4"]).rename("ndvi")
 
-            # 8. Compute NDWI: (B3 - B8) / (B3 + B8)
-            ndwi = masked_image.normalizedDifference(["B3", "B8"]).rename("ndwi")
+            # 8. Compute NDMI: (B8 - B11) / (B8 + B11)
+            # Sentinel-2 B8 (NIR, 842 nm) native 10m; B11 (SWIR-1, 1610 nm) native 20m.
+            # GEE resamples B11 during reduceRegion; this aids composite geometry but does not generate native 10m detail.
+            ndmi = masked_image.normalizedDifference(["B8", "B11"]).rename("ndmi")
 
-            combined = ndvi.addBands(ndwi)
+            combined = ndvi.addBands(ndmi)
 
             # 9. Compute field-level summary statistics over polygon
             stats_dict = combined.reduceRegion(
@@ -262,13 +285,13 @@ def analyze_sentinel2_field(
         max_ndvi = round(float(stats.get("ndvi_max", mean_ndvi)), 2)
         count_ndvi = int(stats.get("ndvi_count", 0))
 
-        mean_ndwi_raw = stats.get("ndwi_mean", stats.get("ndwi", 0.10))
-        mean_ndwi = round(float(mean_ndwi_raw), 2) if mean_ndwi_raw is not None else 0.10
-        min_ndwi = round(float(stats.get("ndwi_min", mean_ndwi)), 2)
-        max_ndwi = round(float(stats.get("ndwi_max", mean_ndwi)), 2)
+        mean_ndmi_raw = stats.get("ndmi_mean", stats.get("ndmi", 0.12))
+        mean_ndmi = round(float(mean_ndmi_raw), 2) if mean_ndmi_raw is not None else 0.12
+        min_ndmi = round(float(stats.get("ndmi_min", mean_ndmi)), 2)
+        max_ndmi = round(float(stats.get("ndmi_max", mean_ndmi)), 2)
 
         ndvi_interp = interpret_ndvi(mean_ndvi)
-        ndwi_interp = interpret_ndwi(mean_ndwi)
+        ndmi_interp = interpret_ndmi(mean_ndmi)
 
         time_start_ms = meta.get("time_start") or int(time.time() * 1000)
         image_date_obj = datetime.utcfromtimestamp(time_start_ms / 1000.0)
@@ -277,6 +300,14 @@ def analyze_sentinel2_field(
         image_id = meta.get("id")
 
         cloud_pct = round(float(meta.get("cloud_pct", 0.0)), 1)
+
+        ndmi_payload = {
+            "mean": mean_ndmi,
+            "min": min_ndmi,
+            "max": max_ndmi,
+            "interpretation": ndmi_interp["interpretation"],
+            "label": ndmi_interp["label"],
+        }
 
         result = {
             "status": "success",
@@ -287,6 +318,18 @@ def analyze_sentinel2_field(
             "cloudPercentage": cloud_pct,
             "searchWindowDays": days,
             "maxCloudPercent": max_cloud_percent,
+            "indexName": "NDMI (Normalized Difference Moisture Index)",
+            "formula": "(B8 - B11) / (B8 + B11)",
+            "bands": {
+                "nir": "B8 (10m)",
+                "swir1": "B11 (20m)",
+            },
+            "nativeResolutionMeters": {
+                "B8": 10,
+                "B11": 20,
+                "composite": 10,
+                "note": "B8 NIR native 10m; B11 SWIR-1 native 20m resampled to 10m in GEE composite",
+            },
             "ndvi": {
                 "mean": mean_ndvi,
                 "min": min_ndvi,
@@ -296,13 +339,8 @@ def analyze_sentinel2_field(
                 "interpretationLabel": ndvi_interp["interpretationLabel"],
                 "statusBadge": ndvi_interp["statusBadge"],
             },
-            "ndwi": {
-                "mean": mean_ndwi,
-                "min": min_ndwi,
-                "max": max_ndwi,
-                "interpretation": ndwi_interp["interpretation"],
-                "label": ndwi_interp["label"],
-            },
+            "ndmi": ndmi_payload,
+            "ndwi": ndmi_payload,  # Backward compatibility alias
             "dataSource": "Latest Sentinel-2 analysis",
             "sourceStatus": "REAL_DATA",
             "isDemo": False,

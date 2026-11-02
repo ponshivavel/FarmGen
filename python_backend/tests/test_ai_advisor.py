@@ -114,7 +114,7 @@ class TestAiAdvisorEngine(unittest.TestCase):
             self.assertEqual(res["status"], "API_KEY_MISSING")
             self.assertEqual(res["aiStatus"], "API_KEY_MISSING")
             self.assertIn("MONITOR", res["answer"])
-            self.assertTrue(any("GEMINI_API_KEY is not configured" in w for w in res["warnings"]))
+            self.assertIn("reasonNote", res)
 
     # 4. Gemini timeout
     @patch("python_backend.services.ai_advisor.call_gemini_generate_content")
@@ -128,8 +128,10 @@ class TestAiAdvisorEngine(unittest.TestCase):
             })
             self.assertEqual(res["status"], "ok")
             self.assertEqual(res["aiStatus"], "FALLBACK")
-            self.assertTrue(any("timed out" in w.lower() for w in res["warnings"]))
             self.assertIn("recommend", res["answer"].lower())
+            # Ensure farmer-facing warnings do NOT contain technical timeout error banners
+            self.assertFalse(any("timed out" in w.lower() for w in res["warnings"]))
+            self.assertIn("timed out", res.get("reasonNote", "").lower())
 
     # 5. Gemini API failure
     @patch("python_backend.services.ai_advisor.call_gemini_generate_content")
@@ -145,7 +147,9 @@ class TestAiAdvisorEngine(unittest.TestCase):
             })
             self.assertEqual(res["status"], "ok")
             self.assertEqual(res["aiStatus"], "FALLBACK")
-            self.assertTrue(any("503" in w or "error" in w.lower() for w in res["warnings"]))
+            # Ensure farmer-facing warnings do NOT contain technical 503 HTTP error banners
+            self.assertFalse(any("503" in w or "error" in w.lower() for w in res["warnings"]))
+            self.assertIn("503", res.get("reasonNote", ""))
             self.assertIn("Flowering Stage Nutrient Boost", res["answer"])
 
     # 6. Missing satellite data

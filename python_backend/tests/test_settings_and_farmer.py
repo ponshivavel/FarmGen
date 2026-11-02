@@ -12,6 +12,7 @@ from python_backend.services.farm_state import (
     reset_demo_farm,
 )
 from python_backend.services.farm_context import get_unified_farm_context
+from unittest.mock import patch
 from python_backend.services.irrigation import calculate_smart_irrigation_plan
 from python_backend.services.fertilizer import calculate_fertilizer_recommendation
 from python_backend.models.farm_state import CropLifecycleStatus
@@ -21,8 +22,17 @@ class TestSettingsAndFarmerIntegration(unittest.TestCase):
         # Always reset to demo state before each test
         reset_demo_farm()
         update_farmer_profile({"farmer_id": "FARM001", "farmer_name": "Murugan", "language": "en", "unit_preference": "metric"})
+        self.weather_patcher = patch("python_backend.services.farm_context.fetch_open_meteo_weather", return_value={"available": False, "sourceStatus": "UNAVAILABLE", "forecast": []})
+        self.weather_patcher.start()
+        self.ee_patcher = patch("python_backend.services.earth_engine.initialize_earth_engine", return_value=(False, "Offline test"))
+        self.ee_patcher.start()
+        self.ee_wz_patcher = patch("python_backend.services.water_zone.initialize_earth_engine", return_value=(False, "Offline test"))
+        self.ee_wz_patcher.start()
 
     def tearDown(self):
+        self.weather_patcher.stop()
+        self.ee_patcher.stop()
+        self.ee_wz_patcher.stop()
         # Ensure clean demo state after each test
         reset_demo_farm()
         update_farmer_profile({"farmer_id": "FARM001", "farmer_name": "Murugan", "language": "en", "unit_preference": "metric"})
@@ -207,7 +217,7 @@ class TestSettingsAndFarmerIntegration(unittest.TestCase):
         self.assertEqual(ctx["crop"]["name"], "Tomato")
 
         # STEP 8 & 9: Water Zones generated within saved farm boundary
-        wz = get_water_zones(farm_id=reloaded_farm.farm_id)
+        wz = get_water_zones(farm_id=reloaded_farm.farm_id, demo=True)
         self.assertGreater(len(wz.features), 0)
         first_prop = wz.features[0].properties
         self.assertIn(first_prop.irrigation_priority.value, ["HIGH", "MEDIUM", "MONITOR", "LOW"])

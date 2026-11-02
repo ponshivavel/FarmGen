@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapPin, Calendar, Layers, Droplet, AlertTriangle, CheckCircle, RefreshCw } from 'lucide-react';
+import { MapPin, Calendar, Layers, Droplet, AlertTriangle, CheckCircle, RefreshCw, Sprout } from 'lucide-react';
 import { FarmProfile, CentralFarmState } from '../../types/farm';
 
 interface WelcomeSectionProps {
@@ -57,7 +57,7 @@ export const WelcomeSection: React.FC<WelcomeSectionProps> = ({
         <div>
           <div className="flex flex-wrap items-center gap-3">
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-              Good Morning, Farmer 👋
+              Good Morning, Farmer
             </h2>
             {getStatusBadge()}
           </div>
@@ -117,7 +117,7 @@ export const WelcomeSection: React.FC<WelcomeSectionProps> = ({
               Active Crop
             </span>
             <span className="text-sm font-bold text-slate-900 mt-0.5 flex items-center gap-1">
-              <span>{cropStatus === 'NOT_PLANTED' ? '🌱' : '🍅'}</span>{' '}
+              <Sprout className="w-3.5 h-3.5 text-emerald-600 inline shrink-0" />
               {cropStatus === 'NOT_PLANTED' ? 'Fallow Land' : (centralState?.crop_name || farm.crop || 'None')}
             </span>
             <span className="text-xs text-slate-500 truncate">

@@ -1,96 +1,576 @@
 {
-  "active_farmer_id": "FMR_TEST_AUTH",
+  "active_farmer_id": "FARM001",
   "farmers": {
+    "FMR_DIRECT_PG": {
+      "farmer_id": "FMR_DIRECT_PG",
+      "farmer_name": "Direct PG Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-02 14:57:01"
+    },
     "FARM001": {
       "farmer_id": "FARM001",
       "farmer_name": "Murugan",
       "language": "en",
       "unit_preference": "metric",
-      "created_at": "2026-10-08T06:49:06.439351+00:00",
-      "updated_at": "2026-10-08T10:42:34.541491+00:00"
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-02T14:57:01.448002+00:00"
     },
     "FARM002": {
       "farmer_id": "FARM002",
       "farmer_name": "Selvam",
       "language": "en",
       "unit_preference": "metric",
-      "created_at": "2026-10-08T06:49:06.461461+00:00",
-      "updated_at": "2026-10-08T10:42:27.267906+00:00"
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-02 14:57:01"
     },
     "FMR001": {
       "farmer_id": "FMR001",
       "farmer_name": "Farmer Murugan",
       "language": "en",
       "unit_preference": "metric",
-      "created_at": "2026-10-08T06:49:06.483495+00:00",
-      "updated_at": "2026-10-08T10:42:27.326373+00:00"
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-02 14:57:01"
     },
     "FMR999": {
       "farmer_id": "FMR999",
       "farmer_name": "Test Farmer",
       "language": "en",
       "unit_preference": "metric",
-      "created_at": "2026-10-08T06:50:35.616619+00:00",
-      "updated_at": "2026-10-08T10:42:27.373779+00:00"
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-02 14:57:01"
     },
     "FMR_PERSIST_TEST": {
       "farmer_id": "FMR_PERSIST_TEST",
       "farmer_name": "Farmer FMR_PERSIST_TEST",
       "language": "en",
       "unit_preference": "metric",
-      "created_at": "2026-10-08T06:50:50.034475+00:00",
-      "updated_at": "2026-10-08T10:42:27.415492+00:00"
-    },
-    "FMR_DIRECT_PG": {
-      "farmer_id": "FMR_DIRECT_PG",
-      "farmer_name": "Farmer FMR_DIRECT_PG",
-      "language": "en",
-      "unit_preference": "metric",
-      "created_at": "2026-10-08T06:51:33.115761+00:00",
-      "updated_at": "2026-10-08T10:42:27.476007+00:00"
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-02 14:57:01"
     },
     "FMR_TEST_AUTH": {
       "farmer_id": "FMR_TEST_AUTH",
       "farmer_name": "Auth Test Farmer",
       "language": "en",
       "unit_preference": "metric",
-      "created_at": "2026-10-08T06:51:34.461288+00:00",
-      "updated_at": "2026-10-09T14:42:57.450082+00:00"
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-02 14:57:01"
     },
     "adminfarmgen": {
       "farmer_id": "adminfarmgen",
       "farmer_name": "Admin@1234",
       "language": "en",
       "unit_preference": "metric",
-      "created_at": "2026-10-08T07:00:06.923038+00:00",
-      "updated_at": "2026-10-08T10:42:27.569761+00:00"
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-02 14:57:01"
     },
     "FMR_E2E_01": {
       "farmer_id": "FMR_E2E_01",
       "farmer_name": "E2E Farmer",
       "language": "en",
       "unit_preference": "metric",
-      "created_at": "2026-10-08T09:49:10.366541+00:00",
-      "updated_at": "2026-10-08T10:42:27.625770+00:00"
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-02 14:57:01"
     },
     "FMR_PERSIST_CHECK": {
       "farmer_id": "FMR_PERSIST_CHECK",
       "farmer_name": "Persistent Farmer",
       "language": "en",
       "unit_preference": "metric",
-      "created_at": "2026-10-08T10:06:08.831756+00:00",
-      "updated_at": "2026-10-08T10:42:27.674919+00:00"
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-02 14:57:01"
     },
     "FMR-540LOI": {
       "farmer_id": "FMR-540LOI",
       "farmer_name": "ponshivavel",
       "language": "en",
       "unit_preference": "metric",
-      "created_at": "2026-10-08T10:09:46.769978+00:00",
-      "updated_at": "2026-10-08T10:42:27.706985+00:00"
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR02F2C7": {
+      "farmer_id": "FMR02F2C7",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-12 06:45:22",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMRDE4270": {
+      "farmer_id": "FMRDE4270",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-12 06:45:22",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMREC2DD2": {
+      "farmer_id": "FMREC2DD2",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-12 06:50:46",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR4972D4": {
+      "farmer_id": "FMR4972D4",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-12 06:50:46",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR552325": {
+      "farmer_id": "FMR552325",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-13 05:00:40",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR9BA9DC": {
+      "farmer_id": "FMR9BA9DC",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-13 05:00:41",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR057CD5": {
+      "farmer_id": "FMR057CD5",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-13 05:14:00",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR05E8FC": {
+      "farmer_id": "FMR05E8FC",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-13 05:14:00",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR_AUDIT_01": {
+      "farmer_id": "FMR_AUDIT_01",
+      "farmer_name": "Test Farmer Audit",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-13 05:15:49",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR5529EA": {
+      "farmer_id": "FMR5529EA",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-14 08:15:00",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR897329": {
+      "farmer_id": "FMR897329",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-14 08:15:01",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMRF57635": {
+      "farmer_id": "FMRF57635",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-14 08:45:19",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR8B6914": {
+      "farmer_id": "FMR8B6914",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-14 08:45:19",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR03997A": {
+      "farmer_id": "FMR03997A",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-14 08:49:13",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR21C2FF": {
+      "farmer_id": "FMR21C2FF",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-14 08:49:14",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR77FF14": {
+      "farmer_id": "FMR77FF14",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 05:43:40",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMRED8BB5": {
+      "farmer_id": "FMRED8BB5",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 05:43:41",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMRB40D08": {
+      "farmer_id": "FMRB40D08",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 05:46:27",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR1D33A9": {
+      "farmer_id": "FMR1D33A9",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 05:46:27",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR32BB2D": {
+      "farmer_id": "FMR32BB2D",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 06:08:41",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR5C596C": {
+      "farmer_id": "FMR5C596C",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 06:08:41",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR183EBA": {
+      "farmer_id": "FMR183EBA",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 06:12:32",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMRBFA619": {
+      "farmer_id": "FMRBFA619",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 06:12:32",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR58F185": {
+      "farmer_id": "FMR58F185",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 06:16:48",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMRBFC448": {
+      "farmer_id": "FMRBFC448",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 06:16:48",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR08A685": {
+      "farmer_id": "FMR08A685",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 06:16:59",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR73B287": {
+      "farmer_id": "FMR73B287",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 06:16:59",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR089CBA": {
+      "farmer_id": "FMR089CBA",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 06:21:03",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMRE03608": {
+      "farmer_id": "FMRE03608",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 06:21:03",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR47C731": {
+      "farmer_id": "FMR47C731",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 06:22:09",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMRA8EA85": {
+      "farmer_id": "FMRA8EA85",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 06:22:09",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR01EBF4": {
+      "farmer_id": "FMR01EBF4",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 06:23:16",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMRC41201": {
+      "farmer_id": "FMRC41201",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 06:23:16",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR2172B1": {
+      "farmer_id": "FMR2172B1",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 07:31:26",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMRE0C693": {
+      "farmer_id": "FMRE0C693",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 07:31:26",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMRE81C6C": {
+      "farmer_id": "FMRE81C6C",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 07:39:43",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMRD56C20": {
+      "farmer_id": "FMRD56C20",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 07:39:43",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMRAAB3F2": {
+      "farmer_id": "FMRAAB3F2",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 07:40:29",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR79C5D4": {
+      "farmer_id": "FMR79C5D4",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 07:40:29",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMRABE274": {
+      "farmer_id": "FMRABE274",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 08:59:22",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMRA92D8F": {
+      "farmer_id": "FMRA92D8F",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 08:59:22",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR5931AC": {
+      "farmer_id": "FMR5931AC",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 08:59:44",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR4E163F": {
+      "farmer_id": "FMR4E163F",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 08:59:44",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR32A70E": {
+      "farmer_id": "FMR32A70E",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 09:40:32",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR290D36": {
+      "farmer_id": "FMR290D36",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 09:40:33",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMRF53C34": {
+      "farmer_id": "FMRF53C34",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 10:05:42",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMRD2891B": {
+      "farmer_id": "FMRD2891B",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 10:05:42",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR6D21DC": {
+      "farmer_id": "FMR6D21DC",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-28 08:32:49",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMRC9F1F4": {
+      "farmer_id": "FMRC9F1F4",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-28 08:32:49",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMRF95F1B": {
+      "farmer_id": "FMRF95F1B",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-30 15:29:19",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR34AEC2": {
+      "farmer_id": "FMR34AEC2",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-30 15:29:19",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR083221": {
+      "farmer_id": "FMR083221",
+      "farmer_name": "Ramesh Kumar",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-30 16:36:13",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR351D7D": {
+      "farmer_id": "FMR351D7D",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-11-02 09:52:35",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR08AF49": {
+      "farmer_id": "FMR08AF49",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-11-02 09:52:35",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR7F81E2": {
+      "farmer_id": "FMR7F81E2",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-11-02 10:14:09",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR620C69": {
+      "farmer_id": "FMR620C69",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-11-02 10:14:09",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR03E5DA": {
+      "farmer_id": "FMR03E5DA",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-11-02 10:58:29",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMR05BCFB": {
+      "farmer_id": "FMR05BCFB",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-11-02 10:58:29",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMRFE89E6": {
+      "farmer_id": "FMRFE89E6",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-11-02 14:56:58",
+      "updated_at": "2026-11-02 14:57:01"
+    },
+    "FMRA58A05": {
+      "farmer_id": "FMRA58A05",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-11-02 14:56:58",
+      "updated_at": "2026-11-02 14:57:01"
     }
   },
-  "active_farm_id": "farm-pg-reload-test",
+  "active_farm_id": "farm-karur-01",
   "farms": {
     "farm-karur-01": {
       "farm_id": "farm-karur-01",
@@ -195,10 +675,10 @@
         "lat": 10.9805,
         "lng": 78.0938
       },
-      "is_demo": true,
+      "is_demo": 1,
       "warnings": null,
-      "created_at": "2026-10-08T06:49:06.582799+00:00",
-      "updated_at": "2026-10-08T10:42:27.839160+00:00"
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-02 14:57:01"
     },
     "farm-namakkal-03": {
       "farm_id": "farm-namakkal-03",
@@ -243,10 +723,10 @@
         "lat": 11.2205,
         "lng": 78.1668
       },
-      "is_demo": true,
+      "is_demo": 1,
       "warnings": null,
-      "created_at": "2026-10-08T06:49:06.634851+00:00",
-      "updated_at": "2026-10-08T10:42:27.918918+00:00"
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-02 14:57:01"
     },
     "farm-salem-04": {
       "farm_id": "farm-salem-04",
@@ -291,10 +771,10 @@
         "lat": 11.662,
         "lng": 78.1458
       },
-      "is_demo": true,
+      "is_demo": 1,
       "warnings": null,
-      "created_at": "2026-10-08T06:49:06.686969+00:00",
-      "updated_at": "2026-10-08T10:42:27.995358+00:00"
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-02 14:57:01"
     },
     "farm-persist-99": {
       "farm_id": "farm-persist-99",
@@ -365,10 +845,10 @@
         "lat": 10.9575,
         "lng": 78.082125
       },
-      "is_demo": false,
+      "is_demo": 0,
       "warnings": null,
-      "created_at": "2026-10-08T06:50:50.629484+00:00",
-      "updated_at": "2026-10-08T10:42:28.069425+00:00"
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-02 14:57:01"
     },
     "farm-direct-pg-01": {
       "farm_id": "farm-direct-pg-01",
@@ -406,18 +886,18 @@
       ],
       "boundary_geojson": null,
       "coordinates": null,
-      "is_demo": true,
+      "is_demo": 1,
       "warnings": null,
-      "created_at": "2026-10-08T06:51:33.210564+00:00",
-      "updated_at": "2026-10-08T10:42:28.169294+00:00"
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-02 14:57:01"
     },
     "farm-pg-reload-test": {
       "farm_id": "farm-pg-reload-test",
       "farmer_id": "FARM001",
       "farm_name": "Reload Test Farm",
-      "location": "Tamil Nadu",
-      "district": "Karur",
-      "state": "Tamil Nadu",
+      "location": null,
+      "district": null,
+      "state": null,
       "area_acres": 2.33,
       "area_hectares": 0.94,
       "soil_type": "Red Loam",
@@ -428,7 +908,7 @@
       "sowing_date": "2026-07-20",
       "expected_harvest_date": null,
       "harvest_date": null,
-      "growth_stage": "Fruit Development & Ripening",
+      "growth_stage": null,
       "irrigation_method": "Drip Irrigation",
       "pump_flow_rate_lph": null,
       "boundary_polygon": [
@@ -449,41 +929,12 @@
           78.0824
         ]
       ],
-      "boundary_geojson": {
-        "type": "Polygon",
-        "coordinates": [
-          [
-            [
-              78.0812,
-              10.9578
-            ],
-            [
-              78.0824,
-              10.958
-            ],
-            [
-              78.0825,
-              10.9574
-            ],
-            [
-              78.0824,
-              10.9568
-            ],
-            [
-              78.0812,
-              10.9578
-            ]
-          ]
-        ]
-      },
-      "coordinates": {
-        "lat": 10.9575,
-        "lng": 78.082125
-      },
-      "is_demo": false,
-      "warnings": [],
-      "created_at": "2026-10-08T06:51:33.660941+00:00",
-      "updated_at": "2026-10-09T14:42:57.418743+00:00"
+      "boundary_geojson": null,
+      "coordinates": null,
+      "is_demo": 1,
+      "warnings": null,
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-02 14:57:01"
     },
     "farm-e2e-01": {
       "farm_id": "farm-e2e-01",
@@ -554,10 +1005,10 @@
         "lat": 10.9575,
         "lng": 78.082125
       },
-      "is_demo": false,
+      "is_demo": 0,
       "warnings": null,
-      "created_at": "2026-10-08T09:49:11.560247+00:00",
-      "updated_at": "2026-10-08T10:42:28.314372+00:00"
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-02 14:57:01"
     },
     "farm-persist-01": {
       "farm_id": "farm-persist-01",
@@ -628,10 +1079,10 @@
         "lat": 10.9575,
         "lng": 78.082125
       },
-      "is_demo": false,
+      "is_demo": 0,
       "warnings": null,
-      "created_at": "2026-10-08T10:06:09.965203+00:00",
-      "updated_at": "2026-10-08T10:42:28.376975+00:00"
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-02 14:57:01"
     }
   }
 }
