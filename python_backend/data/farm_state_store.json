@@ -1,0 +1,1206 @@
+{
+  "active_farmer_id": "FMR-SZDXQA",
+  "farmers": {
+    "FARM001": {
+      "farmer_id": "FARM001",
+      "farmer_name": "Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-23 08:50:25"
+    },
+    "FMR_DIRECT_PG": {
+      "farmer_id": "FMR_DIRECT_PG",
+      "farmer_name": "Direct PG Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-23 08:39:33"
+    },
+    "FARM002": {
+      "farmer_id": "FARM002",
+      "farmer_name": "Selvam",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-23 08:39:33"
+    },
+    "FMR001": {
+      "farmer_id": "FMR001",
+      "farmer_name": "Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-23 08:39:34"
+    },
+    "FMR999": {
+      "farmer_id": "FMR999",
+      "farmer_name": "Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-23 08:39:34"
+    },
+    "FMR_PERSIST_TEST": {
+      "farmer_id": "FMR_PERSIST_TEST",
+      "farmer_name": "Farmer FMR_PERSIST_TEST",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-23 08:39:34"
+    },
+    "FMR_TEST_AUTH": {
+      "farmer_id": "FMR_TEST_AUTH",
+      "farmer_name": "Auth Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-23 08:39:36"
+    },
+    "adminfarmgen": {
+      "farmer_id": "adminfarmgen",
+      "farmer_name": "Admin@1234",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-23 08:39:36"
+    },
+    "FMR_E2E_01": {
+      "farmer_id": "FMR_E2E_01",
+      "farmer_name": "E2E Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-23 08:39:36"
+    },
+    "FMR_PERSIST_CHECK": {
+      "farmer_id": "FMR_PERSIST_CHECK",
+      "farmer_name": "Persistent Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-23 08:39:37"
+    },
+    "FMR-540LOI": {
+      "farmer_id": "FMR-540LOI",
+      "farmer_name": "ponshivavel",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-23 08:39:37"
+    },
+    "FMR02F2C7": {
+      "farmer_id": "FMR02F2C7",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-12 06:45:22",
+      "updated_at": "2026-11-23 08:39:38"
+    },
+    "FMRDE4270": {
+      "farmer_id": "FMRDE4270",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-12 06:45:22",
+      "updated_at": "2026-11-23 08:39:38"
+    },
+    "FMREC2DD2": {
+      "farmer_id": "FMREC2DD2",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-12 06:50:46",
+      "updated_at": "2026-11-23 08:39:39"
+    },
+    "FMR4972D4": {
+      "farmer_id": "FMR4972D4",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-12 06:50:46",
+      "updated_at": "2026-11-23 08:39:39"
+    },
+    "FMR552325": {
+      "farmer_id": "FMR552325",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-13 05:00:40",
+      "updated_at": "2026-11-23 08:39:39"
+    },
+    "FMR9BA9DC": {
+      "farmer_id": "FMR9BA9DC",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-13 05:00:41",
+      "updated_at": "2026-11-23 08:39:40"
+    },
+    "FMR057CD5": {
+      "farmer_id": "FMR057CD5",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-13 05:14:00",
+      "updated_at": "2026-11-23 08:39:40"
+    },
+    "FMR05E8FC": {
+      "farmer_id": "FMR05E8FC",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-13 05:14:00",
+      "updated_at": "2026-11-23 08:39:40"
+    },
+    "FMR_AUDIT_01": {
+      "farmer_id": "FMR_AUDIT_01",
+      "farmer_name": "Test Farmer Audit",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-13 05:15:49",
+      "updated_at": "2026-11-23 08:39:41"
+    },
+    "FMR5529EA": {
+      "farmer_id": "FMR5529EA",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-14 08:15:00",
+      "updated_at": "2026-11-23 08:39:41"
+    },
+    "FMR897329": {
+      "farmer_id": "FMR897329",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-14 08:15:01",
+      "updated_at": "2026-11-23 08:39:42"
+    },
+    "FMRF57635": {
+      "farmer_id": "FMRF57635",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-14 08:45:19",
+      "updated_at": "2026-11-23 08:39:42"
+    },
+    "FMR8B6914": {
+      "farmer_id": "FMR8B6914",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-14 08:45:19",
+      "updated_at": "2026-11-23 08:39:43"
+    },
+    "FMR03997A": {
+      "farmer_id": "FMR03997A",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-14 08:49:13",
+      "updated_at": "2026-11-23 08:39:43"
+    },
+    "FMR21C2FF": {
+      "farmer_id": "FMR21C2FF",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-14 08:49:14",
+      "updated_at": "2026-11-23 08:39:43"
+    },
+    "FMR77FF14": {
+      "farmer_id": "FMR77FF14",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 05:43:40",
+      "updated_at": "2026-11-23 08:39:45"
+    },
+    "FMRED8BB5": {
+      "farmer_id": "FMRED8BB5",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 05:43:41",
+      "updated_at": "2026-11-23 08:39:45"
+    },
+    "FMRB40D08": {
+      "farmer_id": "FMRB40D08",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 05:46:27",
+      "updated_at": "2026-11-23 08:39:45"
+    },
+    "FMR1D33A9": {
+      "farmer_id": "FMR1D33A9",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 05:46:27",
+      "updated_at": "2026-11-23 08:39:46"
+    },
+    "FMR32BB2D": {
+      "farmer_id": "FMR32BB2D",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 06:08:41",
+      "updated_at": "2026-11-23 08:39:46"
+    },
+    "FMR5C596C": {
+      "farmer_id": "FMR5C596C",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 06:08:41",
+      "updated_at": "2026-11-23 08:39:04"
+    },
+    "FMR183EBA": {
+      "farmer_id": "FMR183EBA",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 06:12:32",
+      "updated_at": "2026-11-23 08:39:04"
+    },
+    "FMRBFA619": {
+      "farmer_id": "FMRBFA619",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 06:12:32",
+      "updated_at": "2026-11-23 08:39:05"
+    },
+    "FMR58F185": {
+      "farmer_id": "FMR58F185",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 06:16:48",
+      "updated_at": "2026-11-23 08:39:05"
+    },
+    "FMRBFC448": {
+      "farmer_id": "FMRBFC448",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 06:16:48",
+      "updated_at": "2026-11-23 08:39:05"
+    },
+    "FMR08A685": {
+      "farmer_id": "FMR08A685",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 06:16:59",
+      "updated_at": "2026-11-23 08:39:06"
+    },
+    "FMR73B287": {
+      "farmer_id": "FMR73B287",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 06:16:59",
+      "updated_at": "2026-11-23 08:39:06"
+    },
+    "FMR089CBA": {
+      "farmer_id": "FMR089CBA",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 06:21:03",
+      "updated_at": "2026-11-23 08:39:06"
+    },
+    "FMRE03608": {
+      "farmer_id": "FMRE03608",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 06:21:03",
+      "updated_at": "2026-11-23 08:39:07"
+    },
+    "FMR47C731": {
+      "farmer_id": "FMR47C731",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 06:22:09",
+      "updated_at": "2026-11-23 08:39:07"
+    },
+    "FMRA8EA85": {
+      "farmer_id": "FMRA8EA85",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 06:22:09",
+      "updated_at": "2026-11-23 08:39:07"
+    },
+    "FMR01EBF4": {
+      "farmer_id": "FMR01EBF4",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 06:23:16",
+      "updated_at": "2026-11-23 08:39:07"
+    },
+    "FMRC41201": {
+      "farmer_id": "FMRC41201",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 06:23:16",
+      "updated_at": "2026-11-23 08:39:08"
+    },
+    "FMR2172B1": {
+      "farmer_id": "FMR2172B1",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 07:31:26",
+      "updated_at": "2026-11-23 08:39:08"
+    },
+    "FMRE0C693": {
+      "farmer_id": "FMRE0C693",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 07:31:26",
+      "updated_at": "2026-11-23 08:39:08"
+    },
+    "FMRE81C6C": {
+      "farmer_id": "FMRE81C6C",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 07:39:43",
+      "updated_at": "2026-11-23 08:39:08"
+    },
+    "FMRD56C20": {
+      "farmer_id": "FMRD56C20",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 07:39:43",
+      "updated_at": "2026-11-23 08:39:09"
+    },
+    "FMRAAB3F2": {
+      "farmer_id": "FMRAAB3F2",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 07:40:29",
+      "updated_at": "2026-11-23 08:39:09"
+    },
+    "FMR79C5D4": {
+      "farmer_id": "FMR79C5D4",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 07:40:29",
+      "updated_at": "2026-11-23 08:39:09"
+    },
+    "FMRABE274": {
+      "farmer_id": "FMRABE274",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 08:59:22",
+      "updated_at": "2026-11-23 08:39:10"
+    },
+    "FMRA92D8F": {
+      "farmer_id": "FMRA92D8F",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 08:59:22",
+      "updated_at": "2026-11-23 08:39:11"
+    },
+    "FMR5931AC": {
+      "farmer_id": "FMR5931AC",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 08:59:44",
+      "updated_at": "2026-11-23 08:39:11"
+    },
+    "FMR4E163F": {
+      "farmer_id": "FMR4E163F",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 08:59:44",
+      "updated_at": "2026-11-23 08:39:12"
+    },
+    "FMR32A70E": {
+      "farmer_id": "FMR32A70E",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 09:40:32",
+      "updated_at": "2026-11-23 08:39:12"
+    },
+    "FMR290D36": {
+      "farmer_id": "FMR290D36",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 09:40:33",
+      "updated_at": "2026-11-23 08:39:12"
+    },
+    "FMRF53C34": {
+      "farmer_id": "FMRF53C34",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 10:05:42",
+      "updated_at": "2026-11-23 08:39:12"
+    },
+    "FMRD2891B": {
+      "farmer_id": "FMRD2891B",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-27 10:05:42",
+      "updated_at": "2026-11-23 08:39:13"
+    },
+    "FMR6D21DC": {
+      "farmer_id": "FMR6D21DC",
+      "farmer_name": "Audit Farmer Murugan",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-28 08:32:49",
+      "updated_at": "2026-11-23 08:39:13"
+    },
+    "FMRC9F1F4": {
+      "farmer_id": "FMRC9F1F4",
+      "farmer_name": "Escalation Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-10-28 08:32:49",
+      "updated_at": "2026-11-23 08:39:13"
+    },
+    "FMRE27D74": {
+      "farmer_id": "FMRE27D74",
+      "farmer_name": "Ramesh Kumar",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-11-22 14:21:24",
+      "updated_at": "2026-11-23 08:39:14"
+    },
+    "FMR33DA48": {
+      "farmer_id": "FMR33DA48",
+      "farmer_name": "Farmer 1795357320",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-11-22 14:22:02",
+      "updated_at": "2026-11-23 08:39:14"
+    },
+    "FMR107712": {
+      "farmer_id": "FMR107712",
+      "farmer_name": "Test Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-11-22 14:22:32",
+      "updated_at": "2026-11-23 08:39:14"
+    },
+    "FMR6EA9E7": {
+      "farmer_id": "FMR6EA9E7",
+      "farmer_name": "Farmer 1795357419",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-11-22 14:23:41",
+      "updated_at": "2026-11-23 08:39:05"
+    },
+    "FMRD54BF1": {
+      "farmer_id": "FMRD54BF1",
+      "farmer_name": "Karthik Farmer 1795423036",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-11-23 08:37:18",
+      "updated_at": "2026-11-23 08:37:20"
+    },
+    "FMR123": {
+      "farmer_id": "FMR123",
+      "farmer_name": "Farmer FMR123",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-11-23 08:38:36",
+      "updated_at": "2026-11-23 08:38:36"
+    },
+    "FMRC57F51": {
+      "farmer_id": "FMRC57F51",
+      "farmer_name": "Karthik Farmer 1795423276",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-11-23 08:41:18",
+      "updated_at": "2026-11-23 08:41:19"
+    },
+    "FMRAFB54E": {
+      "farmer_id": "FMRAFB54E",
+      "farmer_name": "Karthik Farmer 1795423341",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-11-23 08:42:23",
+      "updated_at": "2026-11-23 08:42:24"
+    },
+    "FMR2E90AD": {
+      "farmer_id": "FMR2E90AD",
+      "farmer_name": "Karthik Farmer 1795423436",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-11-23 08:43:58",
+      "updated_at": "2026-11-23 08:44:00"
+    },
+    "FMR50777F": {
+      "farmer_id": "FMR50777F",
+      "farmer_name": "Karthik Farmer 1795423530",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-11-23 08:45:32",
+      "updated_at": "2026-11-23 08:45:33"
+    },
+    "FMR81FDF0": {
+      "farmer_id": "FMR81FDF0",
+      "farmer_name": "Karthik Farmer 1795423611",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-11-23 08:46:53",
+      "updated_at": "2026-11-23 08:46:53"
+    },
+    "FMR6AB34A": {
+      "farmer_id": "FMR6AB34A",
+      "farmer_name": "Karthik Farmer 1795423676",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-11-23 08:47:58",
+      "updated_at": "2026-11-23 08:47:58"
+    },
+    "FMR2C90E5": {
+      "farmer_id": "FMR2C90E5",
+      "farmer_name": "Karthik Farmer 1795423803",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-11-23 08:50:05",
+      "updated_at": "2026-11-23 08:50:07"
+    },
+    "FMR-SZDXQA": {
+      "farmer_id": "FMR-SZDXQA",
+      "farmer_name": "PONSHIVAVEL S K",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-11-23 09:17:38",
+      "updated_at": "2026-11-23 09:52:32"
+    },
+    "FMR3171A0": {
+      "farmer_id": "FMR3171A0",
+      "farmer_name": "Farmer Quick",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-11-23 09:29:12",
+      "updated_at": "2026-11-23 09:29:13"
+    },
+    "FMRFE1AC1": {
+      "farmer_id": "FMRFE1AC1",
+      "farmer_name": "Test Farmer New",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-11-23 09:31:09",
+      "updated_at": "2026-11-23 09:31:10"
+    },
+    "FMR-GOOGLE": {
+      "farmer_id": "FMR-GOOGLE",
+      "farmer_name": "Verified Google Farmer",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-11-23 09:40:53",
+      "updated_at": "2026-11-23 09:41:37"
+    },
+    "FMRB99421": {
+      "farmer_id": "FMRB99421",
+      "farmer_name": "skq",
+      "language": "en",
+      "unit_preference": "metric",
+      "created_at": "2026-11-23 09:51:24",
+      "updated_at": "2026-11-23 09:51:25"
+    }
+  },
+  "active_farm_id": "farm-karur-02",
+  "farms": {
+    "farm-karur-01": {
+      "farm_id": "farm-karur-01",
+      "farmer_id": "FMR2C90E5",
+      "farm_name": "Cauvery Basin Plot A",
+      "location": "Karur, Tamil Nadu",
+      "district": "Karur",
+      "state": "Tamil Nadu",
+      "area_acres": 4.22,
+      "area_hectares": 1.71,
+      "soil_type": "Red Loam",
+      "soil_test": {
+        "nitrogenStatus": "LOW",
+        "phosphorusStatus": "MEDIUM",
+        "potassiumStatus": "HIGH",
+        "ph": 6.8,
+        "ec": 0.45,
+        "organicCarbon": 0.52
+      },
+      "crop_status": "PLANTED",
+      "crop_name": "Tomato",
+      "variety": "Roma",
+      "sowing_date": "2026-09-01",
+      "expected_harvest_date": null,
+      "harvest_date": null,
+      "growth_stage": "Vegetative",
+      "irrigation_method": "Drip Irrigation",
+      "pump_flow_rate_lph": 4500.0,
+      "boundary_polygon": [
+        [
+          10.95786,
+          78.08122
+        ],
+        [
+          10.95801,
+          78.08244
+        ],
+        [
+          10.95746,
+          78.08258
+        ],
+        [
+          10.95686,
+          78.08249
+        ],
+        [
+          10.95674,
+          78.08136
+        ]
+      ],
+      "boundary_geojson": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              78.08122,
+              10.95786
+            ],
+            [
+              78.08244,
+              10.95801
+            ],
+            [
+              78.08258,
+              10.95746
+            ],
+            [
+              78.08249,
+              10.95686
+            ],
+            [
+              78.08136,
+              10.95674
+            ],
+            [
+              78.08122,
+              10.95786
+            ]
+          ]
+        ]
+      },
+      "coordinates": {
+        "lat": 10.957386,
+        "lng": 78.082018
+      },
+      "is_demo": true,
+      "warnings": [],
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-24T10:07:53.437664+00:00"
+    },
+    "farm-karur-02": {
+      "farm_id": "farm-karur-02",
+      "farmer_id": "FARM001",
+      "farm_name": "Cauvery River Farm",
+      "location": "Karur, Tamil Nadu",
+      "district": "Karur",
+      "state": "Tamil Nadu",
+      "area_acres": 3.5,
+      "area_hectares": 1.42,
+      "soil_type": "Alluvial Loam",
+      "soil_test": {
+        "ph": 7.2,
+        "nitrogenStatus": "MEDIUM",
+        "potassiumStatus": "MEDIUM",
+        "phosphorusStatus": "MEDIUM"
+      },
+      "crop_status": "PLANTED",
+      "crop_name": "Sugarcane",
+      "variety": "CO 86032",
+      "sowing_date": "2026-03-10",
+      "expected_harvest_date": "2027-02-15",
+      "harvest_date": null,
+      "growth_stage": "Grand Growth",
+      "irrigation_method": "Drip Irrigation",
+      "pump_flow_rate_lph": 5000.0,
+      "boundary_polygon": [
+        [
+          10.981,
+          78.092
+        ],
+        [
+          10.9825,
+          78.0945
+        ],
+        [
+          10.9805,
+          78.096
+        ],
+        [
+          10.979,
+          78.093
+        ]
+      ],
+      "boundary_geojson": null,
+      "coordinates": {
+        "lat": 10.9805,
+        "lng": 78.0938
+      },
+      "is_demo": 1,
+      "warnings": null,
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-23 08:39:06"
+    },
+    "farm-namakkal-03": {
+      "farm_id": "farm-namakkal-03",
+      "farmer_id": "FARM001",
+      "farm_name": "Drylands Plot",
+      "location": "Namakkal, Tamil Nadu",
+      "district": "Namakkal",
+      "state": "Tamil Nadu",
+      "area_acres": 2.0,
+      "area_hectares": 0.81,
+      "soil_type": "Red Sandy Loam",
+      "soil_test": null,
+      "crop_status": "NOT_PLANTED",
+      "crop_name": null,
+      "variety": null,
+      "sowing_date": null,
+      "expected_harvest_date": null,
+      "harvest_date": null,
+      "growth_stage": null,
+      "irrigation_method": "Drip",
+      "pump_flow_rate_lph": 3000.0,
+      "boundary_polygon": [
+        [
+          11.221,
+          78.165
+        ],
+        [
+          11.2225,
+          78.1675
+        ],
+        [
+          11.2205,
+          78.169
+        ],
+        [
+          11.219,
+          78.166
+        ]
+      ],
+      "boundary_geojson": null,
+      "coordinates": {
+        "lat": 11.2205,
+        "lng": 78.1668
+      },
+      "is_demo": 1,
+      "warnings": null,
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-23 08:39:06"
+    },
+    "farm-salem-04": {
+      "farm_id": "farm-salem-04",
+      "farmer_id": "FARM001",
+      "farm_name": "Salem Organic Plot",
+      "location": "Salem, Tamil Nadu",
+      "district": "Salem",
+      "state": "Tamil Nadu",
+      "area_acres": 1.8,
+      "area_hectares": 0.73,
+      "soil_type": "Clay Loam",
+      "soil_test": null,
+      "crop_status": "HARVESTED",
+      "crop_name": "Rice",
+      "variety": "Ponni",
+      "sowing_date": "2026-03-01",
+      "expected_harvest_date": "2026-07-10",
+      "harvest_date": "2026-07-08",
+      "growth_stage": null,
+      "irrigation_method": "Flood",
+      "pump_flow_rate_lph": 6000.0,
+      "boundary_polygon": [
+        [
+          11.662,
+          78.144
+        ],
+        [
+          11.664,
+          78.1465
+        ],
+        [
+          11.6615,
+          78.148
+        ],
+        [
+          11.66,
+          78.145
+        ]
+      ],
+      "boundary_geojson": null,
+      "coordinates": {
+        "lat": 11.662,
+        "lng": 78.1458
+      },
+      "is_demo": 1,
+      "warnings": null,
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-23 08:39:06"
+    },
+    "farm-persist-99": {
+      "farm_id": "farm-persist-99",
+      "farmer_id": "FMR_PERSIST_TEST",
+      "farm_name": "Persistence Organic Valley",
+      "location": "Karur, Tamil Nadu",
+      "district": "Karur",
+      "state": "Tamil Nadu",
+      "area_acres": 2.33,
+      "area_hectares": 0.94,
+      "soil_type": "Red Loam",
+      "soil_test": null,
+      "crop_status": "PLANTED",
+      "crop_name": "Tomato",
+      "variety": "Arka Rakshak",
+      "sowing_date": "2026-08-01",
+      "expected_harvest_date": null,
+      "harvest_date": null,
+      "growth_stage": "Fruit Development & Ripening",
+      "irrigation_method": "Drip Irrigation",
+      "pump_flow_rate_lph": null,
+      "boundary_polygon": [
+        [
+          10.9578,
+          78.0812
+        ],
+        [
+          10.958,
+          78.0824
+        ],
+        [
+          10.9574,
+          78.0825
+        ],
+        [
+          10.9568,
+          78.0824
+        ]
+      ],
+      "boundary_geojson": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              78.0812,
+              10.9578
+            ],
+            [
+              78.0824,
+              10.958
+            ],
+            [
+              78.0825,
+              10.9574
+            ],
+            [
+              78.0824,
+              10.9568
+            ],
+            [
+              78.0812,
+              10.9578
+            ]
+          ]
+        ]
+      },
+      "coordinates": {
+        "lat": 10.9575,
+        "lng": 78.082125
+      },
+      "is_demo": 0,
+      "warnings": null,
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-23 08:39:06"
+    },
+    "farm-direct-pg-01": {
+      "farm_id": "farm-direct-pg-01",
+      "farmer_id": "FMR_DIRECT_PG",
+      "farm_name": "Direct PG Farm",
+      "location": "Karur, Tamil Nadu",
+      "district": "Karur",
+      "state": "Tamil Nadu",
+      "area_acres": 6.2,
+      "area_hectares": 2.51,
+      "soil_type": "Red Loam",
+      "soil_test": null,
+      "crop_status": "PLANTED",
+      "crop_name": "Tomato",
+      "variety": null,
+      "sowing_date": "2026-08-01",
+      "expected_harvest_date": null,
+      "harvest_date": null,
+      "growth_stage": null,
+      "irrigation_method": "Drip Irrigation",
+      "pump_flow_rate_lph": null,
+      "boundary_polygon": [
+        [
+          10.957,
+          78.081
+        ],
+        [
+          10.958,
+          78.082
+        ],
+        [
+          10.956,
+          78.082
+        ]
+      ],
+      "boundary_geojson": null,
+      "coordinates": null,
+      "is_demo": 1,
+      "warnings": null,
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-23 08:39:07"
+    },
+    "farm-pg-reload-test": {
+      "farm_id": "farm-pg-reload-test",
+      "farmer_id": "FARM001",
+      "farm_name": "Reload Test Farm",
+      "location": null,
+      "district": null,
+      "state": null,
+      "area_acres": 2.33,
+      "area_hectares": 0.94,
+      "soil_type": "Red Loam",
+      "soil_test": null,
+      "crop_status": "PLANTED",
+      "crop_name": "Tomato",
+      "variety": null,
+      "sowing_date": "2026-07-20",
+      "expected_harvest_date": null,
+      "harvest_date": null,
+      "growth_stage": null,
+      "irrigation_method": "Drip Irrigation",
+      "pump_flow_rate_lph": null,
+      "boundary_polygon": [
+        [
+          10.9578,
+          78.0812
+        ],
+        [
+          10.958,
+          78.0824
+        ],
+        [
+          10.9574,
+          78.0825
+        ],
+        [
+          10.9568,
+          78.0824
+        ]
+      ],
+      "boundary_geojson": null,
+      "coordinates": null,
+      "is_demo": 1,
+      "warnings": null,
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-23 08:39:08"
+    },
+    "farm-e2e-01": {
+      "farm_id": "farm-e2e-01",
+      "farmer_id": "FMR_E2E_01",
+      "farm_name": "E2E Persistent Farm",
+      "location": "Tamil Nadu",
+      "district": "Karur",
+      "state": "Tamil Nadu",
+      "area_acres": 2.33,
+      "area_hectares": 0.94,
+      "soil_type": "Red Loam",
+      "soil_test": null,
+      "crop_status": "PLANTED",
+      "crop_name": "Tomato",
+      "variety": null,
+      "sowing_date": "2026-08-01",
+      "expected_harvest_date": null,
+      "harvest_date": null,
+      "growth_stage": "Fruit Development & Ripening",
+      "irrigation_method": "Drip Irrigation",
+      "pump_flow_rate_lph": null,
+      "boundary_polygon": [
+        [
+          10.9578,
+          78.0812
+        ],
+        [
+          10.958,
+          78.0824
+        ],
+        [
+          10.9574,
+          78.0825
+        ],
+        [
+          10.9568,
+          78.0824
+        ]
+      ],
+      "boundary_geojson": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              78.0812,
+              10.9578
+            ],
+            [
+              78.0824,
+              10.958
+            ],
+            [
+              78.0825,
+              10.9574
+            ],
+            [
+              78.0824,
+              10.9568
+            ],
+            [
+              78.0812,
+              10.9578
+            ]
+          ]
+        ]
+      },
+      "coordinates": {
+        "lat": 10.9575,
+        "lng": 78.082125
+      },
+      "is_demo": 0,
+      "warnings": null,
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-23 08:39:08"
+    },
+    "farm-persist-01": {
+      "farm_id": "farm-persist-01",
+      "farmer_id": "FMR_PERSIST_CHECK",
+      "farm_name": "PostgreSQL Storage Farm",
+      "location": "Tamil Nadu",
+      "district": "Karur",
+      "state": "Tamil Nadu",
+      "area_acres": 2.33,
+      "area_hectares": 0.94,
+      "soil_type": "Red Loam",
+      "soil_test": null,
+      "crop_status": "PLANTED",
+      "crop_name": "Tomato",
+      "variety": null,
+      "sowing_date": "2026-08-01",
+      "expected_harvest_date": null,
+      "harvest_date": null,
+      "growth_stage": "Fruit Development & Ripening",
+      "irrigation_method": "Drip Irrigation",
+      "pump_flow_rate_lph": null,
+      "boundary_polygon": [
+        [
+          10.9578,
+          78.0812
+        ],
+        [
+          10.958,
+          78.0824
+        ],
+        [
+          10.9574,
+          78.0825
+        ],
+        [
+          10.9568,
+          78.0824
+        ]
+      ],
+      "boundary_geojson": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              78.0812,
+              10.9578
+            ],
+            [
+              78.0824,
+              10.958
+            ],
+            [
+              78.0825,
+              10.9574
+            ],
+            [
+              78.0824,
+              10.9568
+            ],
+            [
+              78.0812,
+              10.9578
+            ]
+          ]
+        ]
+      },
+      "coordinates": {
+        "lat": 10.9575,
+        "lng": 78.082125
+      },
+      "is_demo": 0,
+      "warnings": null,
+      "created_at": "2026-10-09 14:39:49",
+      "updated_at": "2026-11-23 08:39:09"
+    },
+    "f_test_1": {
+      "farm_id": "f_test_1",
+      "farmer_id": "FMR123",
+      "farm_name": "Test Farm",
+      "location": null,
+      "district": null,
+      "state": null,
+      "area_acres": 3.2,
+      "area_hectares": 1.29,
+      "soil_type": "Red Loam",
+      "soil_test": null,
+      "crop_status": "PLANTED",
+      "crop_name": null,
+      "variety": null,
+      "sowing_date": null,
+      "expected_harvest_date": null,
+      "harvest_date": null,
+      "growth_stage": null,
+      "irrigation_method": "Drip Irrigation",
+      "pump_flow_rate_lph": null,
+      "boundary_polygon": null,
+      "boundary_geojson": null,
+      "coordinates": null,
+      "is_demo": 1,
+      "warnings": null,
+      "created_at": "2026-11-23 08:39:26",
+      "updated_at": "2026-11-23 08:39:26"
+    }
+  }
+}

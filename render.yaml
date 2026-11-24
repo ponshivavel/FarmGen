@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: farmgen-app
+    env: docker
+    dockerfilePath: Dockerfile
+    plan: free
+    region: oregon
+    healthCheckPath: /api/system/status
+    envVars:
+      - key: PORT
+        value: 3000
+      - key: NODE_ENV
+        value: production
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.8-flash
+      - key: GEMINI_TIMEOUT_SECONDS
+        value: 8
+      - key: ADMIN_USERNAME
+        value: adminfarmgen
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: DATA_GOV_API_KEY
+        value: 16f327843723047c7464844
+      - key: EARTH_ENGINE_PROJECT
+        value: farmgen-506015

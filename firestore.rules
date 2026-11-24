@@ -1,0 +1,77 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default Deny Catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Admins Collection
+    match /admins/{adminId} {
+      allow read: if isSignedIn() && (request.auth.uid == adminId || isAdmin());
+      allow write: if false; // System managed only
+    }
+
+    // Users Collection
+    match /users/{userId} {
+      allow get: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      
+      allow create: if isSignedIn() 
+        && request.auth.uid == userId
+        && isValidId(userId)
+        && incoming().userId == userId
+        && incoming().role in ['FARMER']
+        && incoming().farmerName is string && incoming().farmerName.size() <= 255;
+        
+      allow update: if isSignedIn() 
+        && (request.auth.uid == userId || isAdmin())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['farmerName', 'language', 'unitPreference', 'updatedAt'])
+        && incoming().userId == existing().userId;
+
+      allow delete: if isAdmin();
+    }
+
+    // Farms Collection
+    match /farms/{farmId} {
+      allow get: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      
+      allow create: if isSignedIn() 
+        && isValidId(farmId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().farmName is string && incoming().farmName.size() <= 255;
+        
+      allow update: if isSignedIn() 
+        && (resource.data.ownerId == request.auth.uid || isAdmin())
+        && incoming().ownerId == existing().ownerId;
+
+      allow delete: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Connection testing
+    match /test/connection {
+      allow read: if true;
+    }
+  }
+}

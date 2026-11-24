@@ -1,0 +1,49 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile with role, identity and preferences",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "farmerId": { "type": "string", "maxLength": 64 },
+        "farmerName": { "type": "string", "maxLength": 255 },
+        "email": { "type": "string", "maxLength": 255 },
+        "role": { "type": "string", "enum": ["FARMER", "ADMIN"] },
+        "language": { "type": "string", "enum": ["en", "ta"] },
+        "unitPreference": { "type": "string", "enum": ["metric", "imperial"] },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["userId", "farmerId", "farmerName", "role"]
+    },
+    "Farm": {
+      "title": "Farm",
+      "description": "Registered farm record including spatial boundary and crop lifecycle",
+      "type": "object",
+      "properties": {
+        "farmId": { "type": "string", "maxLength": 64 },
+        "farmerId": { "type": "string", "maxLength": 64 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "farmName": { "type": "string", "maxLength": 255 },
+        "location": { "type": "string", "maxLength": 255 },
+        "cropName": { "type": "string", "maxLength": 100 },
+        "cropStatus": { "type": "string", "enum": ["NOT_PLANTED", "PLANTED", "HARVESTED"] },
+        "areaAcres": { "type": "number" },
+        "boundaryPolygon": { "type": "array" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["farmId", "farmerId", "farmName", "cropStatus"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Registered user profile documents"
+    },
+    "/farms/{farmId}": {
+      "schema": "Farm",
+      "description": "Farm boundary and crop management documents"
+    }
+  }
+}
